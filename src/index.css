@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "@xterm/xterm/css/xterm.css";
+
+@layer base {
+  :root {
+    --ka-bg: #f8fafc;
+    --ka-surface: #ffffff;
+    --ka-surface-elevated: #f1f5f9;
+    --ka-surface-subtle: #e2e8f0;
+    --ka-border: #d4d8dd;
+    --ka-border-strong: #b8bec7;
+    --ka-text: #0f172a;
+    --ka-text-muted: #475569;
+    --ka-text-subtle: #64748b;
+    --ka-accent: #16a34a;
+    --ka-accent-hover: #15803d;
+    --ka-accent-muted: rgba(22, 163, 74, 0.12);
+    --ka-code-bg: #f1f5f9;
+    --ka-terminal-bg: #0f1115;
+    --ka-terminal-fg: #e5e7eb;
+    --ka-danger: #dc2626;
+    --ka-warning: #d97706;
+  }
+
+  html.dark {
+    --ka-bg: #0d0f12;
+    --ka-surface: #13161b;
+    --ka-surface-elevated: #191d24;
+    --ka-surface-subtle: #20252e;
+    --ka-border: #252a34;
+    --ka-border-strong: #343b48;
+    --ka-text: #e6edf3;
+    --ka-text-muted: #9aa4b2;
+    --ka-text-subtle: #6e7785;
+    --ka-accent: #22c55e;
+    --ka-accent-hover: #16a34a;
+    --ka-accent-muted: rgba(34, 197, 94, 0.14);
+    --ka-code-bg: #101318;
+    --ka-terminal-bg: #0b0d10;
+    --ka-terminal-fg: #d1d5db;
+    --ka-danger: #ef4444;
+    --ka-warning: #f59e0b;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--ka-bg);
+    color: var(--ka-text);
+    margin: 0;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* Compact custom scrollbars for engineering workspace */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ka-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--ka-border-strong);
+  border-radius: 3px;
+}
+
+.xterm {
+  padding: 8px;
+}

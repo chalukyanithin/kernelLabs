@@ -1,0 +1,68 @@
+import type {
+  ExecutionOutcome,
+  ExecutionService,
+  ExecutionSession,
+  RunSourceRequest,
+  TerminalOutputListener,
+} from '../types/execution'
+
+const UNAVAILABLE_MESSAGE =
+  'Linux execution service is not connected in this iteration. Remote container/microVM execution, live terminal I/O, and automated validation will be connected in the next iteration.'
+
+export class UnavailableExecutionService implements ExecutionService {
+  readonly isAvailable = false
+  readonly providerName = 'UnavailableExecutionAdapter (Frontend Preview)'
+
+  async createSession(problemSlug: string): Promise<ExecutionSession> {
+    return {
+      sessionId: `preview-${problemSlug}`,
+      problemSlug,
+      state: 'unavailable',
+      environmentLabel: 'Not connected (Preview mode)',
+      createdAt: new Date().toISOString(),
+    }
+  }
+
+  async sendTerminalInput(_sessionId: string, _data: string): Promise<void> {
+    // No-op in preview mode; terminal widget handles local preview notice.
+  }
+
+  onTerminalOutput(_sessionId: string, _listener: TerminalOutputListener): () => void {
+    return () => {}
+  }
+
+  async runSourceFiles(_request: RunSourceRequest): Promise<ExecutionOutcome> {
+    return {
+      available: false,
+      status: 'unavailable',
+      message: UNAVAILABLE_MESSAGE,
+      stdout: '',
+      stderr: '',
+      exitCode: null,
+      durationMs: null,
+    }
+  }
+
+  async submitSolution(request: RunSourceRequest): Promise<ExecutionOutcome> {
+    return {
+      available: false,
+      status: 'unavailable',
+      message: UNAVAILABLE_MESSAGE,
+      stdout: '',
+      stderr: '',
+      exitCode: null,
+      durationMs: null,
+      checkResults: [
+        {
+          checkId: `pending-${request.problemSlug}`,
+          status: 'unavailable',
+          message: 'Automated validation requires a connected Linux execution sandbox.',
+        },
+      ],
+    }
+  }
+
+  async destroySession(_sessionId: string): Promise<void> {
+    // No-op in preview mode.
+  }
+}
