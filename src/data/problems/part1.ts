@@ -5,6 +5,7 @@ export const PROBLEMS_PART_1: Problem[] = [
     id: 1,
     slug: 'your-first-system-call',
     title: 'Your First System Call',
+    availability: 'available',
     difficulty: 'Easy',
     category: 'Process Management',
     challengeType: 'Implement',
@@ -83,18 +84,19 @@ solution: main.c
     },
     validationSpec: {
       entrypoint: 'main.c',
-      timeoutMs: 3000,
+      timeoutMs: 5000,
       checks: [
         {
-          id: 'syscall-trace',
-          label: 'Direct write syscall observed',
-          description: 'strace confirms write(1, "PID=...", ...) is invoked without stdio buffering.',
-          kind: 'strace',
+          id: 'direct-syscall-symbols',
+          label: 'Uses syscall(2) without stdio output wrappers',
+          description:
+            'Verifies the binary calls syscall() with SYS_getpid/SYS_write and does not link printf/puts/fwrite. (Note: strace alone cannot distinguish printf from syscall(SYS_write) because printf also emits write(1, ...) at the kernel boundary.)',
+          kind: 'unit_test',
         },
         {
           id: 'stdout-format',
           label: 'Output matches PID=<num>',
-          description: 'Stdout matches ^PID=[0-9]+\\n$ and matches actual process PID.',
+          description: 'Stdout matches ^PID=[0-9]+\\n$ and matches actual executed process PID.',
           kind: 'stdout',
         },
       ],
@@ -144,6 +146,7 @@ int main(void) {
     id: 2,
     slug: 'create-a-child-process',
     title: 'Create a Child Process',
+    availability: 'available',
     difficulty: 'Easy',
     category: 'Process Management',
     challengeType: 'Implement',
@@ -201,7 +204,7 @@ int main(void) {
       },
     ],
     hints: [
-      'In the child (`pid == 0`), call `getpid()` and `getppid()`. End with `_exit(42)` or `exit(42)`.',
+      'Call `fflush(NULL);` before `fork()` so buffered stdio data is not duplicated into the child. In the child (`pid == 0`), call `getpid()` and `getppid()`, flush stdout, and terminate with `_exit(42)` to avoid running parent stdio cleanup twice.',
       'In the parent, call `waitpid(pid, &status, 0)`. Check `if (WIFEXITED(status))` before reading `WEXITSTATUS(status)`.',
     ],
     environment: {
@@ -279,6 +282,7 @@ int main(void) {
     id: 3,
     slug: 'the-zombie-process',
     title: 'The Zombie Process',
+    availability: 'available',
     difficulty: 'Medium',
     category: 'Process Management',
     challengeType: 'Debug',
@@ -351,7 +355,7 @@ int main(void) {
      * TODO: Reap the terminated child using wait() or waitpid()
      * so it does not remain in the Z (zombie) state while the parent runs.
      */
-    sleep(5);
+    sleep(3);
 
     printf("parent (pid=%d): finished\\n", getpid());
     return 0;
@@ -387,7 +391,7 @@ zombie_demo: zombie.c
     },
     validationSpec: {
       entrypoint: 'zombie.c',
-      timeoutMs: 8000,
+      timeoutMs: 5000,
       checks: [
         {
           id: 'waitpid-invoked',

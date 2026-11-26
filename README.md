@@ -2,86 +2,178 @@
 
 **Master Linux. Engineer the System.**
 
-KernelArena is a LeetCode-inspired practice platform for Linux internals, operating systems, low-level programming, and systems engineering challenges.
+KernelArena is a practice platform for Linux internals, operating systems, low-level programming, and systems engineering challenges.
 
-> **Iteration 1 Scope:** This release delivers the complete frontend application, problem dataset, interactive workspace, and architectural `ExecutionService` boundary. Live Linux container/microVM execution, authentication, and cloud grading are intentionally deferred to the next iteration and are clearly labeled in the UI.
+- **Public Static Preview (Vercel):** Runs in **Preview Mode** (`UnavailableExecutionService`) with no backend connected.
+- **Local Development Mode:** Connects the React + Monaco + xterm.js workspace to a **local Fastify + Docker Engine execution backend** (`server/`) for real GCC compilation, Linux execution, interactive PTY terminals, and automated validation of the first 3 challenges.
+
+---
 
 ## Architecture
 
 ```text
-src/
-  components/
-    common/           # Badges, MarkdownBlock
-    editor/           # Monaco Editor pane with file explorer and toolbar
-    layout/           # Navbar, Footer, AppLayout
-    problems/         # ProblemFiltersBar, ProblemTable
-    terminal/         # xterm.js PreviewTerminal (explicitly non-connected)
-    visualizations/   # Interactive ZombieProcessTreeSim
-  data/
-    problems/         # 15 typed seed problems (part1, part2, part3, index)
-    learningPaths.ts  # 6 structured learning tracks
-  features/
-    workspace/        # ProblemDescriptionPane, BottomDiagnosticsPane
-  hooks/              # useTheme, useProblemProgress, useWorkspacePreferences
-  pages/              # HomePage, ProblemsPage, WorkspacePage, LearnPage, LabsPage
-  services/           # ExecutionService interface, UnavailableExecutionService, storageService
-  types/              # Strict TypeScript domain models
-  utils/              # Pure filtering & sorting utilities
-  test/               # Vitest unit and routing tests
++-------------------------------------------------------------------+
+| Frontend (Vite + React + TypeScript)                              |
+|  - Monaco Editor + xterm.js PTY + Process Tree Simulation         |
+|  - ExecutionService abstraction:                                  |
+|      * RemoteExecutionService (when VITE_EXECUTION_API_URL set)   |
+|      * UnavailableExecutionService (static preview fallback)      |
++-------------------------------------------------------------------+
+            | HTTP (/api/v1/*) + WebSocket (/terminal)
+            | Bound to 127.0.0.1:4000 (localhost only)
+            v
++-------------------------------------------------------------------+
+| Backend Execution Server (server/ — Node.js + Fastify + TS)       |
+|  - Auth Middleware (x-ka-dev-token + per-session secret)          |
+|  - SessionManager (lifecycle, idle/max TTL, orphan reconciliation)|
+|  - ExecutionOrchestrator (GCC compile, bounded output, timeouts)  |
+|  - Authoritative Validators (Problems 1, 2, 3)                    |
+|  - ContainerProvider abstraction -> DockerContainerProvider       |
++-------------------------------------------------------------------+
+            | docker run / exec / rm (no host mounts, no Docker sock)
+            v
++-------------------------------------------------------------------+
+| Isolated Sandbox Container (debian:bookworm-slim)                 |
+|  - User 10001:10001 (non-root), --cap-drop=ALL, --network=none    |
+|  - --read-only rootfs, bounded /tmp & /workspace tmpfs (32 MB)    |
+|  - 256 MB RAM, 0.5 CPU, 64 PIDs, 5s execution timeout             |
++-------------------------------------------------------------------+
 ```
 
-### Design Principles
-- **Separation of Concerns:** Problem definitions, learning tracks, storage persistence, and execution adapters live outside React UI components.
-- **Explicit Execution Boundary:** `src/services/executionService.ts` exposes an `ExecutionService` interface (`createSession`, `sendTerminalInput`, `onTerminalOutput`, `runSourceFiles`, `submitSolution`, `destroySession`). Iteration 1 binds `UnavailableExecutionService` so Run/Submit and Terminal never fabricate execution results.
-- **Local Persistence:** Editor drafts, workspace split ratios, active tabs, and theme preferences persist in `localStorage`.
+### Supported Challenges (Iteration 2)
+- **Available (Live Execution + Automated Validation):**
+  1. `#1 Your First System Call` (`your-first-system-call`)
+  2. `#2 Create a Child Process` (`create-a-child-process`)
+  3. `#3 The Zombie Process` (`the-zombie-process`)
+- **Preview Only (`#4`–`#15`):** Descriptions, starter code, hints, and solutions are available; kernel modules, kernel panics, and privileged challenges remain preview-only until microVM isolation is added.
 
-## Implemented Features (Iteration 1)
+---
 
-- **Homepage:** Engineering-focused hero, workspace preview, featured challenges, 12 Linux engineering categories, and workflow overview.
-- **Problem Bank (`/problems`):** Searchable, filterable (category, difficulty, challenge type, local status), sortable table with 15 seed Linux/OS/kernel problems.
-- **Problem-Solving Workspace (`/problems/:slug`):**
-  - Resizable horizontal and vertical split panes + fullscreen mode
-  - Multi-file Monaco Editor with language indicator, read-only file badges, and Reset
-  - Description, progressive Hints, and Solution tabs
-  - Bottom diagnostics panel: xterm.js Preview Terminal, Output, Test Cases, and Visualization tabs
-- **Featured Challenge — The Zombie Process (`/problems/the-zombie-process`):**
-  - C starter code demonstrating an unreaped `fork()` child
-  - Interactive **Process Tree Lifecycle Simulation** with step, play, pause, and reset controls and simulated `ps` output
-- **Learning Paths (`/learn`):** 6 structured tracks (*Linux Fundamentals*, *Systems Programming*, *Operating System Internals*, *Kernel Development*, *Performance Engineering*, *Embedded Linux*).
-- **Theme Support:** Dark charcoal mode by default with optional light mode toggle.
+## Local Setup & Docker Installation (Ubuntu)
 
-## Installation & Development
+### 1. Install Docker Engine (Ubuntu 22.04 / 24.04)
 
-Prerequisites: Node.js 20+ and npm.
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
 
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io
+sudo usermod -aG docker "$USER"
+newgrp docker
+```
+
+### 2. Build the Sandbox Container Image
+
+```bash
+docker build -t kernelarena-sandbox:bookworm-v1 -f server/docker/Dockerfile server/docker
+```
+
+### 3. Configure Environment Variables
+
+Copy the example env files (or set them in your shell):
+
+```bash
+cp .env.example .env
+cp server/.env.example server/.env
+```
+
+Frontend (`.env`):
+```env
+VITE_EXECUTION_API_URL=http://127.0.0.1:4000
+VITE_EXECUTION_TOKEN=kernelarena-local-dev-token
+```
+
+Backend (`server/.env`):
+```env
+KA_HOST=127.0.0.1
+KA_PORT=4000
+KA_CORS_ORIGIN=http://localhost:5173
+KA_DEV_TOKEN=kernelarena-local-dev-token
+KA_DOCKER_IMAGE=kernelarena-sandbox:bookworm-v1
+```
+
+### 4. Start Backend & Frontend
+
+Terminal 1 (Backend):
+```bash
+cd server
+npm install
+npm run dev
+```
+
+Terminal 2 (Frontend):
 ```bash
 npm install
 npm run dev
 ```
 
-### Available Commands
+Open `http://localhost:5173`.
 
+---
+
+## API Documentation (`/api/v1`)
+
+All session endpoints require `x-ka-dev-token: <KA_DEV_TOKEN>`. Session-scoped endpoints also require `x-ka-session-secret: <sessionSecret>` returned at creation time.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Health check and active resource limits |
+| `POST` | `/api/v1/sessions` | Provision a sandbox container for an available `problemSlug` |
+| `GET` | `/api/v1/sessions/:id` | Retrieve session state and limits |
+| `POST` | `/api/v1/sessions/:id/run` | Compile (`gcc -Wall -Wextra -Werror -O2`) and execute source files |
+| `POST` | `/api/v1/sessions/:id/submit` | Compile and run authoritative server-side validation checks |
+| `DELETE` | `/api/v1/sessions/:id` | Idempotently terminate session and remove container |
+| `WS` | `/api/v1/sessions/:id/terminal?token=...&secret=...` | Interactive Linux PTY stream (`input` / `resize` JSON frames) |
+
+---
+
+## Execution Environment
+
+- **Base image:** `debian:bookworm-slim` (pinned Debian 12 userspace)
+- **Installed toolchain:** `gcc`, `libc6-dev`, `linux-libc-dev`, `make`, `bash`, `procps`, `coreutils`, `binutils` (`nm`), `util-linux` (`script`)
+- **Kernel note:** Standard Docker containers share the **host Linux kernel** (`uname -r` inside the container reports the host kernel, or the Docker Desktop LinuxKit VM kernel on Windows/macOS). Containers do not run an independent kernel.
+
+---
+
+## Security Model & Known Limitations
+
+- **Localhost-only by default:** The backend binds to `127.0.0.1`. Do **not** expose this development server to the public internet or via public tunneling services.
+- **Container hardening:** Non-root UID `10001`, `--cap-drop=ALL`, `--security-opt=no-new-privileges:true`, `--network=none`, `--read-only` rootfs, bounded 32 MB `tmpfs` for `/tmp` and `/workspace`, 256 MB RAM, 0.5 CPU, 64 PIDs, 5s execution timeout, 64 KB file/output caps, and no host mounts or Docker socket mounts.
+- **Shared-kernel caveat:** Ordinary containers share the host kernel syscall surface and are **not** a sufficient security boundary for untrusted public multi-tenant execution. Future public deployments will replace `DockerContainerProvider` with Firecracker/KVM microVMs.
+- **Public Vercel deployment:** Remains in static preview mode (`VITE_EXECUTION_API_URL` unset).
+
+---
+
+## Running Tests
+
+### Frontend (TypeScript, Unit/Regression Tests, Production Build)
 ```bash
-npm run dev       # Start Vite development server
-npm run test      # Run Vitest unit & routing tests
-npm run build     # Type-check (tsc -b) and build production bundle
-npm run preview   # Preview production build locally
+npm run test
+npm run build
 ```
 
-## Deployment (Vercel / Netlify)
+### Backend (TypeScript, Unit/API Tests, Docker Integration Tests)
+```bash
+cd server
+npm run build
+npm run test
+```
 
-Both `vercel.json` and `netlify.toml` are included with SPA route rewrites so deep links such as `/problems/the-zombie-process` resolve to `index.html`.
+> Note: `server/tests/dockerIntegration.test.ts` automatically runs against the real Docker Engine when the Docker daemon is running and `kernelarena-sandbox:bookworm-v1` is built, and skips cleanly if Docker is unavailable.
 
-- **Vercel:** Connect the repository (or run `npx vercel`), framework preset **Vite**, build command `npm run build`, output directory `dist`.
-- **Netlify:** Connect the repository (or run `npx netlify deploy --prod`), build command `npm run build`, publish directory `dist`.
+---
 
-## Known Limitations
+## Troubleshooting
 
-- Code execution (`Run` / `Submit`) and the xterm.js terminal are preview interfaces only; no live Linux container or microVM backend is attached yet.
-- Problem completion status and code drafts are stored locally in `localStorage`; `Sign In` is labeled as a future feature.
-
-## Future Execution-Engine Integration Plan
-
-1. Implement a `RemoteExecutionService` class conforming to `ExecutionService` in `src/services/`.
-2. Connect `createSession` / `sendTerminalInput` / `onTerminalOutput` to a WebSocket PTY gateway backed by ephemeral rootless containers (user-space problems) or Firecracker/KVM microVMs (kernel module & eBPF problems).
-3. Stream compiler (`gcc`, `Kbuild`), `strace`, `valgrind`, and `/proc` validation checks back as structured `ExecutionOutcome` payloads into the existing `Output` and `Test Cases` panels.
+- **Docker permission denied on Ubuntu:** Ensure your user is in the `docker` group (`sudo usermod -aG docker $USER`) and re-login or run `newgrp docker`.
+- **`SANDBOX_PROVISION_FAILED`:** Verify Docker daemon is running (`docker info`) and the sandbox image exists (`docker images | grep kernelarena-sandbox`).
+- **`MAX_SESSIONS_REACHED` (HTTP 429):** Default limit is 3 concurrent sessions. Close unused workspace tabs or wait for the 5-minute idle timeout.

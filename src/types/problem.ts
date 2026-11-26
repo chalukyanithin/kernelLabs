@@ -66,6 +66,7 @@ export interface Problem {
   id: number
   slug: string
   title: string
+  availability?: 'available' | 'preview'
   difficulty: Difficulty
   category: ProblemCategory
   challengeType: ChallengeType

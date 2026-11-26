@@ -120,6 +120,15 @@ export function ProblemTable({
                   >
                     {problem.title}
                   </Link>
+                  {problem.availability === 'available' ? (
+                    <span className="ml-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-500">
+                      Available
+                    </span>
+                  ) : (
+                    <span className="ml-2 rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ka-text-subtle)]">
+                      Preview
+                    </span>
+                  )}
                   {problem.hasInteractiveVisualization && (
                     <span className="ml-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-500">
                       Interactive Sim

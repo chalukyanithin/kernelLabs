@@ -68,6 +68,7 @@ describe('UnavailableExecutionService', () => {
     expect(svc.isAvailable).toBe(false)
 
     const runOutcome = await svc.runSourceFiles({
+      requestId: 'req-1',
       sessionId: 'preview-the-zombie-process',
       problemSlug: 'the-zombie-process',
       entrypoint: 'zombie.c',
