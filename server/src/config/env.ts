@@ -5,14 +5,18 @@ export interface ServerConfig {
   authToken: string
   dockerImage: string
   maxActiveSessions: number
+  maxTotalContainers: number
   sessionMemoryMb: number
   sessionCpuCount: number
   sessionPidsLimit: number
   executionTimeoutMs: number
+  submissionTotalTimeoutMs: number
   sessionIdleTimeoutMs: number
   sessionMaxLifetimeMs: number
   maxFileSizeBytes: number
   maxOutputBytes: number
+  wsMaxConnectionsPerSession: number
+  wsMaxInputBytes: number
 }
 
 function intEnv(name: string, fallback: number): number {
@@ -30,20 +34,25 @@ function floatEnv(name: string, fallback: number): number {
 }
 
 export function loadConfig(): ServerConfig {
+  const maxActiveSessions = intEnv('KA_MAX_ACTIVE_SESSIONS', 3)
   return {
     host: process.env.KA_HOST ?? '127.0.0.1',
     port: intEnv('KA_PORT', 4000),
     corsOrigin: process.env.KA_CORS_ORIGIN ?? 'http://localhost:5173',
     authToken: process.env.KA_DEV_TOKEN ?? 'kernelarena-local-dev-token',
     dockerImage: process.env.KA_DOCKER_IMAGE ?? 'kernelarena-sandbox:bookworm-v1',
-    maxActiveSessions: intEnv('KA_MAX_ACTIVE_SESSIONS', 3),
+    maxActiveSessions,
+    maxTotalContainers: intEnv('KA_MAX_TOTAL_CONTAINERS', maxActiveSessions * 2),
     sessionMemoryMb: intEnv('KA_SESSION_MEMORY_MB', 256),
     sessionCpuCount: floatEnv('KA_SESSION_CPU_COUNT', 0.5),
     sessionPidsLimit: intEnv('KA_SESSION_PIDS_LIMIT', 64),
     executionTimeoutMs: intEnv('KA_EXECUTION_TIMEOUT_MS', 5000),
+    submissionTotalTimeoutMs: intEnv('KA_SUBMISSION_TOTAL_TIMEOUT_MS', 15000),
     sessionIdleTimeoutMs: intEnv('KA_SESSION_IDLE_TIMEOUT_MS', 5 * 60 * 1000),
     sessionMaxLifetimeMs: intEnv('KA_SESSION_MAX_LIFETIME_MS', 15 * 60 * 1000),
     maxFileSizeBytes: intEnv('KA_MAX_FILE_SIZE_BYTES', 64 * 1024),
     maxOutputBytes: intEnv('KA_MAX_OUTPUT_BYTES', 64 * 1024),
+    wsMaxConnectionsPerSession: intEnv('KA_WS_MAX_CONN_PER_SESSION', 2),
+    wsMaxInputBytes: intEnv('KA_WS_MAX_INPUT_BYTES', 4096),
   }
 }

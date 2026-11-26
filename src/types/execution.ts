@@ -54,6 +54,9 @@ export type ExecutionStatus =
   | 'time_limit_exceeded'
   | 'memory_limit_exceeded'
   | 'output_limit_exceeded'
+  | 'session_expired'
+  | 'validation_unavailable'
+  | 'infrastructure_error'
   | 'internal_error'
 
 export interface ExecutionOutcome {

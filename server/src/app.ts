@@ -22,6 +22,19 @@ export async function buildApp(
   const app = Fastify({
     logger: {
       level: process.env.KA_LOG_LEVEL ?? 'info',
+      redact: ['req.headers.authorization', 'req.headers["x-ka-dev-token"]', 'req.headers["x-ka-session-secret"]'],
+      serializers: {
+        req(request) {
+          // Strip query strings from request logs so WebSocket token/secret never appear in logs
+          const cleanUrl = request.url.split('?')[0]
+          return {
+            method: request.method,
+            url: cleanUrl,
+            hostname: request.hostname,
+            remoteAddress: request.ip,
+          }
+        },
+      },
     },
     bodyLimit: 1024 * 1024, // 1 MB max JSON payload
   })
@@ -37,7 +50,7 @@ export async function buildApp(
   app.setErrorHandler(registerErrorHandler)
 
   const sessionManager = new SessionManager(config, provider)
-  const orchestrator = new ExecutionOrchestrator(config, provider)
+  const orchestrator = new ExecutionOrchestrator(config, provider, sessionManager)
 
   await registerHealthRoutes(app, config)
   await registerSessionRoutes(app, {

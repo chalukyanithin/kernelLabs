@@ -6,9 +6,11 @@ import type { ExecutionResponseBody, ValidationCheckResult } from '../types/cont
 export interface ValidatorContext {
   config: ServerConfig
   provider: ContainerProvider
+  containerId: string
   session: ManagedSession
   requestId: string
   compileResult: ExecCommandResult
+  signal?: AbortSignal
 }
 
 export interface ProblemValidator {
@@ -19,7 +21,7 @@ export interface ProblemValidator {
 export function buildCheck(
   checkId: string,
   label: string,
-  passed: boolean,
+  status: 'passed' | 'failed' | 'unavailable',
   expected: string,
   actual: string,
   message: string,
@@ -28,7 +30,7 @@ export function buildCheck(
   return {
     checkId,
     label,
-    status: passed ? 'passed' : 'failed',
+    status,
     expected,
     actual,
     message,

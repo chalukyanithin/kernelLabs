@@ -1,19 +1,18 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../src/config/env.js'
-import type { ContainerProvider } from '../src/containers/containerProvider.js'
+import type { ContainerProvider, InteractiveShellHandle } from '../src/containers/containerProvider.js'
 import { SessionError, SessionManager } from '../src/sessions/sessionManager.js'
 
-function createMockProvider(): ContainerProvider & { destroyed: string[]; orphansRemoved: number } {
+function createMockProvider(): ContainerProvider & { destroyed: string[] } {
   let counter = 0
   const destroyed: string[] = []
   return {
     destroyed,
-    orphansRemoved: 2,
-    async createAndStart(sessionId) {
+    async createAndStart(sessionId, _limits, role) {
       counter++
       return {
-        containerId: `mock-container-${counter}-${sessionId.slice(0, 6)}`,
+        containerId: `mock-${role}-${counter}-${sessionId.slice(0, 6)}`,
         environmentLabel: 'Mock Linux Container',
       }
     },
@@ -26,11 +25,16 @@ function createMockProvider(): ContainerProvider & { destroyed: string[]; orphan
         timedOut: false,
         outputExceeded: false,
         oomKilled: false,
+        aborted: false,
         durationMs: 5,
       }
     },
-    spawnInteractiveShell() {
-      return {} as ChildProcessWithoutNullStreams
+    spawnInteractiveShell(): InteractiveShellHandle {
+      return {
+        process: {} as ChildProcessWithoutNullStreams,
+        resize: async () => {},
+        terminate: async () => {},
+      }
     },
     async destroyContainer(containerId) {
       destroyed.push(containerId)
@@ -42,28 +46,58 @@ function createMockProvider(): ContainerProvider & { destroyed: string[]; orphan
 }
 
 describe('SessionManager', () => {
-  it('creates, authorizes, and idempotently destroys sessions', async () => {
+  it('enforces missing, invalid, and valid session secrets on public deletion', async () => {
     const provider = createMockProvider()
     const manager = new SessionManager(loadConfig(), provider)
 
     const { session, sessionSecret } = await manager.createSession('the-zombie-process')
-    expect(session.state).toBe('ready')
 
-    expect(() => manager.getAuthorizedSession(session.sessionId, 'wrong-secret')).toThrow(
+    await expect(manager.deleteAuthorizedSession(session.sessionId, undefined)).rejects.toThrow(
       SessionError,
     )
-    expect(manager.getAuthorizedSession(session.sessionId, sessionSecret).sessionId).toBe(
-      session.sessionId,
+    await expect(manager.deleteAuthorizedSession(session.sessionId, 'wrong-secret')).rejects.toThrow(
+      SessionError,
+    )
+    expect(provider.destroyed).toHaveLength(0)
+
+    await manager.deleteAuthorizedSession(session.sessionId, sessionSecret)
+    expect(provider.destroyed).toHaveLength(1)
+
+    // Idempotent once deleted if valid secret provided
+    await manager.deleteAuthorizedSession(session.sessionId, sessionSecret)
+    expect(provider.destroyed).toHaveLength(1)
+  })
+
+  it('prevents concurrent run/submit locks and aborts in-flight operation on deletion', async () => {
+    const provider = createMockProvider()
+    const manager = new SessionManager(loadConfig(), provider)
+
+    const { session, sessionSecret } = await manager.createSession('the-zombie-process')
+    const managed = manager.getAuthorizedSession(session.sessionId, sessionSecret)
+
+    const ac = manager.acquireOperationLock(managed, 'submit', 'req-1')
+    expect(ac.signal.aborted).toBe(false)
+
+    // Simultaneous Run or Submit is rejected with 409
+    expect(() => manager.acquireOperationLock(managed, 'run', 'req-2')).toThrow(
+      /already in progress/i,
+    )
+    expect(() => manager.acquireOperationLock(managed, 'submit', 'req-3')).toThrow(
+      /already in progress/i,
     )
 
-    await manager.destroySession(session.sessionId, sessionSecret)
-    await manager.destroySession(session.sessionId) // idempotent
-    expect(provider.destroyed).toHaveLength(1)
+    // Deleting session during active operation aborts it and prevents stale state reset
+    await manager.deleteAuthorizedSession(session.sessionId, sessionSecret)
+    expect(ac.signal.aborted).toBe(true)
+    expect(managed.state).toBe('terminated')
+
+    manager.releaseOperationLock(managed, 'req-1')
+    expect(managed.state).toBe('terminated')
   })
 
   it('enforces maximum active session limit', async () => {
     const provider = createMockProvider()
-    const config = { ...loadConfig(), maxActiveSessions: 2 }
+    const config = { ...loadConfig(), maxActiveSessions: 2, maxTotalContainers: 4 }
     const manager = new SessionManager(config, provider)
 
     await manager.createSession('your-first-system-call')
@@ -71,7 +105,7 @@ describe('SessionManager', () => {
     await expect(manager.createSession('the-zombie-process')).rejects.toThrow(/Maximum active/)
   })
 
-  it('expires idle sessions and cleans up containers', async () => {
+  it('expires idle sessions via internal cleanup and cleans up containers', async () => {
     const provider = createMockProvider()
     const config = { ...loadConfig(), sessionIdleTimeoutMs: 10 }
     const manager = new SessionManager(config, provider)

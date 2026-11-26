@@ -1,4 +1,4 @@
-import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { ServerConfig } from '../config/env.js'
 import type { SessionLimits, SourceFileInput } from '../types/contracts.js'
@@ -6,10 +6,19 @@ import { BoundedOutputBuffer } from '../utils/streamLimit.js'
 import type {
   ContainerInstance,
   ContainerProvider,
+  ContainerRole,
   ExecCommandResult,
+  InteractiveShellHandle,
 } from './containerProvider.js'
 
 const execFileAsync = promisify(execFile)
+
+export class ContainerCleanupError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ContainerCleanupError'
+  }
+}
 
 export class DockerContainerProvider implements ContainerProvider {
   private readonly config: ServerConfig
@@ -18,17 +27,24 @@ export class DockerContainerProvider implements ContainerProvider {
     this.config = config
   }
 
-  async createAndStart(sessionId: string, limits: SessionLimits): Promise<ContainerInstance> {
+  async createAndStart(
+    ownerId: string,
+    limits: SessionLimits,
+    role: ContainerRole,
+  ): Promise<ContainerInstance> {
+    const prefix = role === 'grading' ? 'ka-grade' : 'ka-play'
     const args = [
       'run',
       '-d',
       '--rm',
       '--name',
-      `ka-sess-${sessionId.slice(0, 16)}`,
+      `${prefix}-${ownerId.slice(0, 16)}`,
       '--label',
       'kernelarena.managed=true',
       '--label',
-      `kernelarena.session=${sessionId}`,
+      `kernelarena.role=${role}`,
+      '--label',
+      `kernelarena.session=${ownerId}`,
       '--user',
       '10001:10001',
       '--cap-drop=ALL',
@@ -81,8 +97,25 @@ export class DockerContainerProvider implements ContainerProvider {
     return { containerId, environmentLabel: envLabel }
   }
 
-  async writeFiles(containerId: string, files: SourceFileInput[]): Promise<void> {
+  async writeFiles(
+    containerId: string,
+    files: SourceFileInput[],
+    options: { timeoutMs?: number; signal?: AbortSignal } = {},
+  ): Promise<void> {
+    const totalDeadlineMs = options.timeoutMs ?? 10000
+    const startedAt = Date.now()
+
     for (const file of files) {
+      if (options.signal?.aborted) {
+        throw new Error('Source synchronization aborted.')
+      }
+
+      const elapsed = Date.now() - startedAt
+      const remainingMs = totalDeadlineMs - elapsed
+      if (remainingMs <= 0) {
+        throw new Error(`Source synchronization exceeded ${totalDeadlineMs}ms deadline.`)
+      }
+
       const targetPath = `/workspace/${file.path}`
       await new Promise<void>((resolve, reject) => {
         const child = spawn(
@@ -101,15 +134,60 @@ export class DockerContainerProvider implements ContainerProvider {
         )
 
         let stderr = ''
+        let settled = false
+
+        const cleanup = () => {
+          clearTimeout(timer)
+          options.signal?.removeEventListener('abort', onAbort)
+        }
+
+        const onAbort = () => {
+          try {
+            child.kill('SIGKILL')
+          } catch {
+            // Ignore
+          }
+          if (!settled) {
+            settled = true
+            cleanup()
+            reject(new Error('Source synchronization aborted.'))
+          }
+        }
+
+        const timer = setTimeout(() => {
+          try {
+            child.kill('SIGKILL')
+          } catch {
+            // Ignore
+          }
+          if (!settled) {
+            settled = true
+            cleanup()
+            reject(new Error(`Timed out writing ${file.path} to container.`))
+          }
+        }, remainingMs)
+
+        options.signal?.addEventListener('abort', onAbort, { once: true })
+
         child.stderr.on('data', (chunk: Buffer) => {
           stderr += chunk.toString('utf8')
         })
-        child.on('error', reject)
+        child.on('error', (err) => {
+          if (!settled) {
+            settled = true
+            cleanup()
+            reject(err)
+          }
+        })
         child.on('close', (code) => {
-          if (code === 0) {
-            resolve()
-          } else {
-            reject(new Error(`Failed to write ${file.path}: ${stderr.trim() || `exit ${code}`}`))
+          if (!settled) {
+            settled = true
+            cleanup()
+            if (code === 0) {
+              resolve()
+            } else {
+              reject(new Error(`Failed to write ${file.path}: ${stderr.trim() || `exit ${code}`}`))
+            }
           }
         })
 
@@ -122,41 +200,75 @@ export class DockerContainerProvider implements ContainerProvider {
   async execCommand(
     containerId: string,
     argv: string[],
-    options: { timeoutMs: number; maxOutputBytes: number },
+    options: { timeoutMs: number; maxOutputBytes: number; signal?: AbortSignal },
   ): Promise<ExecCommandResult> {
     const start = performance.now()
     const stdoutBuf = new BoundedOutputBuffer(options.maxOutputBytes)
     const stderrBuf = new BoundedOutputBuffer(options.maxOutputBytes)
 
     return new Promise<ExecCommandResult>((resolve, reject) => {
+      if (options.signal?.aborted) {
+        resolve({
+          stdout: '',
+          stderr: '',
+          exitCode: null,
+          timedOut: false,
+          outputExceeded: false,
+          oomKilled: false,
+          aborted: true,
+          durationMs: 0,
+        })
+        return
+      }
+
       const child = spawn('docker', ['exec', containerId, ...argv], {
         stdio: ['ignore', 'pipe', 'pipe'],
       })
 
       let timedOut = false
       let outputExceeded = false
+      let aborted = false
       let settled = false
+      let terminationPromise: Promise<void> | null = null
 
-      const killProcessTree = () => {
-        try {
-          child.kill('SIGKILL')
-        } catch {
-          // Ignore
+      const terminateWorkload = () => {
+        if (!terminationPromise) {
+          terminationPromise = (async () => {
+            try {
+              child.kill('SIGKILL')
+            } catch {
+              // Ignore
+            }
+            // Wait for best-effort pkill; if PID quota is exhausted, caller destroys/recreates container
+            try {
+              await execFileAsync('docker', ['exec', containerId, 'pkill', '-KILL', '-u', '10001'], {
+                timeout: 3000,
+              })
+            } catch {
+              // pkill returns non-zero when no matching processes or PID limit prevents exec
+            }
+          })()
         }
-        // Kill all user processes inside the container except PID 1 (sleep infinity)
-        execFile('docker', ['exec', containerId, 'pkill', '-KILL', '-u', '10001'], () => {})
+        return terminationPromise
       }
+
+      const onAbort = () => {
+        aborted = true
+        void terminateWorkload()
+      }
+
+      options.signal?.addEventListener('abort', onAbort, { once: true })
 
       const timer = setTimeout(() => {
         timedOut = true
-        killProcessTree()
+        void terminateWorkload()
       }, options.timeoutMs)
 
       const checkOutputLimit = () => {
         if (stdoutBuf.isTruncated() || stderrBuf.isTruncated()) {
           if (!outputExceeded) {
             outputExceeded = true
-            killProcessTree()
+            void terminateWorkload()
           }
         }
       }
@@ -173,6 +285,7 @@ export class DockerContainerProvider implements ContainerProvider {
 
       child.on('error', (err) => {
         clearTimeout(timer)
+        options.signal?.removeEventListener('abort', onAbort)
         if (!settled) {
           settled = true
           reject(err)
@@ -181,12 +294,17 @@ export class DockerContainerProvider implements ContainerProvider {
 
       child.on('close', async (code) => {
         clearTimeout(timer)
+        options.signal?.removeEventListener('abort', onAbort)
         if (settled) return
         settled = true
 
+        if (terminationPromise) {
+          await terminationPromise
+        }
+
         const durationMs = Math.round(performance.now() - start)
         let oomKilled = false
-        if (code === 137 && !timedOut && !outputExceeded) {
+        if (code === 137 && !timedOut && !outputExceeded && !aborted) {
           oomKilled = await this.checkOomKilled(containerId)
         }
 
@@ -197,6 +315,7 @@ export class DockerContainerProvider implements ContainerProvider {
           timedOut,
           outputExceeded,
           oomKilled,
+          aborted,
           durationMs,
         })
       })
@@ -216,54 +335,120 @@ export class DockerContainerProvider implements ContainerProvider {
     }
   }
 
-  spawnInteractiveShell(containerId: string): ChildProcessWithoutNullStreams {
-    // Use script(1) inside the container to allocate a real Linux PTY without host native addons.
-    return spawn(
+  spawnInteractiveShell(containerId: string, terminalId: string): InteractiveShellHandle {
+    const winszFile = `/tmp/ka-pty-${terminalId}.winsz`
+    const proc = spawn(
       'docker',
-      ['exec', '-i', containerId, 'script', '-qfc', '/bin/bash', '/dev/null'],
+      ['exec', '-i', containerId, '/usr/local/bin/ka-pty', winszFile],
       { stdio: ['pipe', 'pipe', 'pipe'] },
     )
+
+    return {
+      process: proc,
+      resize: async (cols: number, rows: number) => {
+        // Write dimensions to winszFile and signal ka-pty with SIGWINCH for real TIOCSWINSZ ioctl
+        await execFileAsync(
+          'docker',
+          [
+            'exec',
+            containerId,
+            'sh',
+            '-c',
+            'printf "%s %s\\n" "$1" "$2" > "$3" && pkill -WINCH -f "$3" || true',
+            '_',
+            String(cols),
+            String(rows),
+            winszFile,
+          ],
+          { timeout: 2000 },
+        )
+      },
+      terminate: async () => {
+        try {
+          proc.kill('SIGKILL')
+        } catch {
+          // Ignore
+        }
+        try {
+          await execFileAsync(
+            'docker',
+            ['exec', containerId, 'sh', '-c', 'pkill -TERM -f "$1" || true; rm -f "$1"', '_', winszFile],
+            { timeout: 2000 },
+          )
+        } catch {
+          // Best-effort cleanup
+        }
+      },
+    }
   }
 
   async destroyContainer(containerId: string): Promise<void> {
+    const maxAttempts = 3
+    let lastError: unknown = null
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        await execFileAsync('docker', ['rm', '-f', containerId], { timeout: 10000 })
+      } catch (err) {
+        lastError = err
+      }
+
+      // Verify container is actually gone
+      const exists = await this.containerExists(containerId)
+      if (!exists) {
+        return
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 200))
+      }
+    }
+
+    throw new ContainerCleanupError(
+      `Failed to verify removal of container ${containerId} after ${maxAttempts} attempts: ${
+        lastError instanceof Error ? lastError.message : 'unknown error'
+      }`,
+    )
+  }
+
+  private async containerExists(containerId: string): Promise<boolean> {
     try {
-      await execFileAsync('docker', ['rm', '-f', containerId], { timeout: 10000 })
+      await execFileAsync('docker', ['inspect', containerId], { timeout: 3000 })
+      return true
     } catch {
-      // Idempotent cleanup: container may already be removed (--rm or expired)
+      return false
     }
   }
 
   async reconcileOrphans(activeSessionIds: Set<string>): Promise<number> {
-    try {
-      const { stdout } = await execFileAsync(
-        'docker',
-        [
-          'ps',
-          '-a',
-          '--filter',
-          'label=kernelarena.managed=true',
-          '--format',
-          '{{.ID}} {{.Label "kernelarena.session"}}',
-        ],
-        { timeout: 10000 },
-      )
+    const { stdout } = await execFileAsync(
+      'docker',
+      [
+        'ps',
+        '-a',
+        '--filter',
+        'label=kernelarena.managed=true',
+        '--format',
+        '{{.ID}} {{.Label "kernelarena.session"}} {{.Label "kernelarena.role"}}',
+      ],
+      { timeout: 10000 },
+    )
 
-      const lines = stdout
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
+    const lines = stdout
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
 
-      let removed = 0
-      for (const line of lines) {
-        const [containerId, sessId] = line.split(/\s+/, 2)
-        if (containerId && (!sessId || !activeSessionIds.has(sessId))) {
-          await this.destroyContainer(containerId)
-          removed++
-        }
+    let removed = 0
+    for (const line of lines) {
+      const [containerId, sessId, role] = line.split(/\s+/, 3)
+      const isOrphan =
+        role === 'grading' || !sessId || !activeSessionIds.has(sessId)
+      if (containerId && isOrphan) {
+        await this.destroyContainer(containerId)
+        removed++
       }
-      return removed
-    } catch {
-      return 0
     }
+    return removed
   }
 }

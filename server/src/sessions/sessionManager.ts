@@ -4,18 +4,26 @@ import type { ContainerProvider } from '../containers/containerProvider.js'
 import type { SessionLifecycleState, SessionLimits, SessionPublicInfo } from '../types/contracts.js'
 import { generateSecureId } from '../utils/ids.js'
 
+export interface ActiveOperation {
+  kind: 'run' | 'submit'
+  requestId: string
+  abortController: AbortController
+}
+
 export interface ManagedSession {
   sessionId: string
   sessionSecret: string
   problemSlug: string
   state: SessionLifecycleState
   containerId: string | null
+  playgroundInvalidated: boolean
   environmentLabel: string
   createdAtMs: number
   lastActivityMs: number
   expiresAtMs: number
   limits: SessionLimits
-  inFlight: boolean
+  activeOperation: ActiveOperation | null
+  activeTerminalSockets: number
 }
 
 export class SessionError extends Error {
@@ -31,6 +39,7 @@ export class SessionError extends Error {
 
 export class SessionManager {
   private readonly sessions = new Map<string, ManagedSession>()
+  private readonly activeGradingContainers = new Set<string>()
   private readonly config: ServerConfig
   private readonly provider: ContainerProvider
   private sweepTimer: NodeJS.Timeout | null = null
@@ -52,6 +61,34 @@ export class SessionManager {
     if (this.sweepTimer) {
       clearInterval(this.sweepTimer)
       this.sweepTimer = null
+    }
+  }
+
+  getTotalActiveContainerCount(): number {
+    let playgrounds = 0
+    for (const s of this.sessions.values()) {
+      if (s.containerId || s.state === 'connecting') {
+        playgrounds++
+      }
+    }
+    return playgrounds + this.activeGradingContainers.size
+  }
+
+  registerGradingContainer(containerId: string): void {
+    this.activeGradingContainers.add(containerId)
+  }
+
+  unregisterGradingContainer(containerId: string): void {
+    this.activeGradingContainers.delete(containerId)
+  }
+
+  assertGlobalContainerCapacity(): void {
+    if (this.getTotalActiveContainerCount() >= this.config.maxTotalContainers) {
+      throw new SessionError(
+        429,
+        'MAX_CONTAINERS_REACHED',
+        `Global sandbox capacity (${this.config.maxTotalContainers} containers) reached. Try again shortly.`,
+      )
     }
   }
 
@@ -78,6 +115,8 @@ export class SessionManager {
       )
     }
 
+    this.assertGlobalContainerCapacity()
+
     const sessionId = generateSecureId(24)
     const sessionSecret = generateSecureId(24)
     const now = Date.now()
@@ -86,6 +125,7 @@ export class SessionManager {
       cpuCount: this.config.sessionCpuCount,
       pidsLimit: this.config.sessionPidsLimit,
       executionTimeoutMs: this.config.executionTimeoutMs,
+      submissionTotalTimeoutMs: this.config.submissionTotalTimeoutMs,
     }
 
     const record: ManagedSession = {
@@ -94,19 +134,20 @@ export class SessionManager {
       problemSlug,
       state: 'connecting',
       containerId: null,
+      playgroundInvalidated: false,
       environmentLabel: 'Provisioning...',
       createdAtMs: now,
       lastActivityMs: now,
       expiresAtMs: now + this.config.sessionMaxLifetimeMs,
       limits,
-      inFlight: false,
+      activeOperation: null,
+      activeTerminalSockets: 0,
     }
 
     this.sessions.set(sessionId, record)
 
     try {
-      const instance = await this.provider.createAndStart(sessionId, limits)
-      // If destroyed while provisioning, clean up immediately
+      const instance = await this.provider.createAndStart(sessionId, limits, 'playground')
       if (record.state === 'terminated' || record.state === 'expired') {
         await this.provider.destroyContainer(instance.containerId)
         throw new SessionError(410, 'SESSION_TERMINATED', 'Session was terminated during creation.')
@@ -155,17 +196,103 @@ export class SessionManager {
     record.lastActivityMs = Date.now()
   }
 
-  async destroySession(sessionId: string, providedSecret?: string): Promise<void> {
-    const record = this.sessions.get(sessionId)
-    if (!record) return
+  acquireOperationLock(
+    record: ManagedSession,
+    kind: 'run' | 'submit',
+    requestId: string,
+  ): AbortController {
+    if (record.state === 'terminated' || record.state === 'expired') {
+      throw new SessionError(410, 'SESSION_EXPIRED', `Session is ${record.state}.`)
+    }
+    if (record.activeOperation !== null) {
+      throw new SessionError(
+        409,
+        'EXECUTION_IN_PROGRESS',
+        `A ${record.activeOperation.kind} operation is already in progress for this session.`,
+      )
+    }
+    if (record.state !== 'ready') {
+      throw new SessionError(409, 'SESSION_NOT_READY', `Session is in state '${record.state}'.`)
+    }
 
-    if (providedSecret !== undefined && !this.constantTimeEquals(record.sessionSecret, providedSecret)) {
+    const abortController = new AbortController()
+    record.activeOperation = { kind, requestId, abortController }
+    record.state = 'running'
+    return abortController
+  }
+
+  releaseOperationLock(record: ManagedSession, requestId: string): void {
+    if (record.activeOperation?.requestId === requestId) {
+      record.activeOperation = null
+    }
+    if (record.state === 'running') {
+      record.state = 'ready'
+    }
+    record.lastActivityMs = Date.now()
+  }
+
+  async ensurePlaygroundContainer(record: ManagedSession): Promise<string> {
+    if (record.containerId && !record.playgroundInvalidated) {
+      return record.containerId
+    }
+
+    if (record.containerId) {
+      const oldCid = record.containerId
+      record.containerId = null
+      await this.provider.destroyContainer(oldCid)
+    }
+
+    this.assertGlobalContainerCapacity()
+    const instance = await this.provider.createAndStart(record.sessionId, record.limits, 'playground')
+    if (record.state === 'terminated' || record.state === 'expired') {
+      await this.provider.destroyContainer(instance.containerId)
+      throw new SessionError(410, 'SESSION_TERMINATED', 'Session was terminated during recreation.')
+    }
+    record.containerId = instance.containerId
+    record.playgroundInvalidated = false
+    record.environmentLabel = instance.environmentLabel
+    return instance.containerId
+  }
+
+  /**
+   * Public authorized session deletion: ALWAYS requires valid session credentials.
+   */
+  async deleteAuthorizedSession(
+    sessionId: string,
+    providedSecret: string | undefined,
+  ): Promise<void> {
+    const record = this.sessions.get(sessionId)
+    if (!record) {
+      if (!providedSecret) {
+        throw new SessionError(403, 'SESSION_FORBIDDEN', 'Missing session credentials.')
+      }
+      return
+    }
+
+    if (!providedSecret || !this.constantTimeEquals(record.sessionSecret, providedSecret)) {
       throw new SessionError(403, 'SESSION_FORBIDDEN', 'Invalid session credentials.')
     }
 
-    if (record.state === 'terminated') return
+    await this.internalDestroySession(sessionId, 'terminated')
+  }
 
-    record.state = 'terminated'
+  /**
+   * Internal administrative cleanup for expiration, shutdown, and sweeps.
+   */
+  private async internalDestroySession(
+    sessionId: string,
+    finalState: 'terminated' | 'expired',
+  ): Promise<void> {
+    const record = this.sessions.get(sessionId)
+    if (!record) return
+    if (record.state === 'terminated' || record.state === 'expired') return
+
+    record.state = finalState
+    if (record.activeOperation) {
+      record.activeOperation.abortController.abort(new Error(`Session ${finalState}`))
+      record.activeOperation = null
+    }
+
     const cid = record.containerId
     record.containerId = null
     this.sessions.delete(sessionId)
@@ -177,30 +304,23 @@ export class SessionManager {
 
   async sweepExpiredSessions(): Promise<number> {
     const now = Date.now()
-    let cleaned = 0
+    const toExpire: string[] = []
 
     for (const [id, record] of this.sessions.entries()) {
       const idleExpired = now - record.lastActivityMs > this.config.sessionIdleTimeoutMs
       const lifetimeExpired = now > record.expiresAtMs
-
       if (idleExpired || lifetimeExpired) {
-        record.state = 'expired'
-        const cid = record.containerId
-        record.containerId = null
-        this.sessions.delete(id)
-        if (cid) {
-          await this.provider.destroyContainer(cid)
-        }
-        cleaned++
+        toExpire.push(id)
       }
     }
 
-    return cleaned
+    await Promise.all(toExpire.map((id) => this.internalDestroySession(id, 'expired')))
+    return toExpire.length
   }
 
   async destroyAll(): Promise<void> {
     const ids = Array.from(this.sessions.keys())
-    await Promise.all(ids.map((id) => this.destroySession(id)))
+    await Promise.all(ids.map((id) => this.internalDestroySession(id, 'terminated')))
   }
 
   toPublicInfo(record: ManagedSession): SessionPublicInfo {
@@ -222,13 +342,7 @@ export class SessionManager {
       now - record.lastActivityMs > this.config.sessionIdleTimeoutMs ||
       now > record.expiresAtMs
     ) {
-      record.state = 'expired'
-      const cid = record.containerId
-      record.containerId = null
-      this.sessions.delete(record.sessionId)
-      if (cid) {
-        void this.provider.destroyContainer(cid)
-      }
+      void this.internalDestroySession(record.sessionId, 'expired')
       throw new SessionError(410, 'SESSION_EXPIRED', 'Execution session expired due to timeout.')
     }
     if (record.state === 'terminated') {

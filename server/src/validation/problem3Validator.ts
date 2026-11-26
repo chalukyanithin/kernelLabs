@@ -1,20 +1,32 @@
 import { buildCheck, type ProblemValidator, type ValidatorContext } from './validatorTypes.js'
 
 const PROBE_SCRIPT = `
-/workspace/solution >/tmp/ka_out 2>/tmp/ka_err &
+rm -f /tmp/ka_audit_3.log /tmp/ka_out /tmp/ka_err
+touch /tmp/ka_audit_3.log
+KA_AUDIT_FILE=/tmp/ka_audit_3.log LD_PRELOAD=/usr/local/lib/libka_audit.so /workspace/solution >/tmp/ka_out 2>/tmp/ka_err &
 SPID=$!
-sleep 0.6
-PS_MID=$(ps -eo pid=,ppid=,stat=,comm= | awk -v p="$SPID" '$2 == p || $1 == p')
+ZOMBIE_SEEN=0
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  if ! kill -0 "$SPID" 2>/dev/null; then
+    break
+  fi
+  if ps -eo pid=,ppid=,stat= | awk -v p="$SPID" '$2 == p && $3 ~ /^Z/ { found=1 } END { exit !found }'; then
+    ZOMBIE_SEEN=$((ZOMBIE_SEEN + 1))
+  fi
+  sleep 0.15
+done
 wait "$SPID"
 EC=$?
 echo "EXIT=$EC"
-echo "---PS---"
-printf "%s\\n" "$PS_MID"
+echo "SPID=$SPID"
+echo "ZOMBIE_SEEN=$ZOMBIE_SEEN"
+echo "---AUDIT---"
+cat /tmp/ka_audit_3.log
 echo "---OUT---"
 cat /tmp/ka_out
 echo "---ERR---"
 cat /tmp/ka_err
-rm -f /tmp/ka_out /tmp/ka_err
+rm -f /tmp/ka_audit_3.log /tmp/ka_out /tmp/ka_err
 `
 
 export class Problem3Validator implements ProblemValidator {
@@ -22,13 +34,13 @@ export class Problem3Validator implements ProblemValidator {
 
   async validate(ctx: ValidatorContext) {
     const checks = []
-    const containerId = ctx.session.containerId!
+    const { containerId } = ctx
 
     checks.push(
       buildCheck(
         'p3-compile',
         'Compiles cleanly with GCC (-Wall -Wextra -Werror)',
-        ctx.compileResult.exitCode === 0,
+        ctx.compileResult.exitCode === 0 ? 'passed' : 'failed',
         'exitCode = 0',
         `exitCode = ${ctx.compileResult.exitCode}`,
         ctx.compileResult.exitCode === 0 ? 'Compiled cleanly.' : 'Compilation failed.',
@@ -36,74 +48,87 @@ export class Problem3Validator implements ProblemValidator {
       ),
     )
 
-    const nmRes = await ctx.provider.execCommand(
+    const libCheck = await ctx.provider.execCommand(
       containerId,
-      ['nm', '-u', '/workspace/solution'],
-      { timeoutMs: 2000, maxOutputBytes: 16384 },
+      ['test', '-f', '/usr/local/lib/libka_audit.so'],
+      { timeoutMs: 2000, maxOutputBytes: 256, signal: ctx.signal },
     )
-    const symbols = nmRes.stdout
-      .split('\n')
-      .map((l) => l.trim().replace(/^U\s+/, '').split('@')[0])
-      .filter(Boolean)
-
-    const hasFork = symbols.includes('fork')
-    const hasWait =
-      symbols.includes('waitpid') ||
-      symbols.includes('wait') ||
-      symbols.includes('waitid') ||
-      symbols.includes('wait4')
-
-    checks.push(
-      buildCheck(
-        'p3-symbols',
-        'Spawns child with fork(2) and reaps with wait/waitpid(2)',
-        hasFork && hasWait,
-        'Imports fork and wait/waitpid',
-        `fork=${hasFork}, wait/waitpid=${hasWait}`,
-        hasFork && hasWait
-          ? 'Binary imports fork() and wait/waitpid().'
-          : 'Binary must spawn a child with fork() and reap it with wait() or waitpid().',
-        nmRes.durationMs,
-      ),
-    )
+    const auditLibPresent = libCheck.exitCode === 0
 
     const probeRes = await ctx.provider.execCommand(
       containerId,
       ['sh', '-c', PROBE_SCRIPT],
-      { timeoutMs: ctx.config.executionTimeoutMs, maxOutputBytes: ctx.config.maxOutputBytes },
+      {
+        timeoutMs: ctx.config.executionTimeoutMs,
+        maxOutputBytes: ctx.config.maxOutputBytes,
+        signal: ctx.signal,
+      },
     )
 
     const raw = probeRes.stdout
     const exitMatch = raw.match(/EXIT=(\d+)/)
-    const progExit = exitMatch ? Number.parseInt(exitMatch[1], 10) : probeRes.exitCode
+    const spidMatch = raw.match(/SPID=(\d+)/)
+    const zombieMatch = raw.match(/ZOMBIE_SEEN=(\d+)/)
 
-    const psSection = raw.split('---PS---\n')[1]?.split('---OUT---')[0] ?? ''
+    const progExit = exitMatch ? Number.parseInt(exitMatch[1], 10) : probeRes.exitCode
+    const spid = spidMatch ? Number.parseInt(spidMatch[1], 10) : NaN
+    const zombieSeen = zombieMatch ? Number.parseInt(zombieMatch[1], 10) : 0
+
+    const auditSection = raw.split('---AUDIT---\n')[1]?.split('---OUT---')[0] ?? ''
     const outSection = raw.split('---OUT---\n')[1]?.split('---ERR---')[0] ?? ''
     const errSection = raw.split('---ERR---\n')[1] ?? ''
 
-    const psLines = psSection
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean)
-    const zombieLines = psLines.filter((line) => {
-      const parts = line.split(/\s+/)
-      const stat = parts[2] ?? ''
-      return stat.startsWith('Z')
-    })
+    const forkMatch = auditSection.match(/FORK parent=(\d+) child=(\d+)/)
+    const waitMatch = auditSection.match(/WAITPID caller=(\d+) reaped=(\d+) exited=(\d+) code=(\d+)/)
 
-    const noZombie = !probeRes.timedOut && zombieLines.length === 0
+    const auditedParent = forkMatch ? Number.parseInt(forkMatch[1], 10) : NaN
+    const auditedChild = forkMatch ? Number.parseInt(forkMatch[2], 10) : NaN
+    const waitedCaller = waitMatch ? Number.parseInt(waitMatch[1], 10) : NaN
+    const waitedChild = waitMatch ? Number.parseInt(waitMatch[2], 10) : NaN
+    const waitedCode = waitMatch ? Number.parseInt(waitMatch[4], 10) : NaN
+
+    const forkAndReapObserved =
+      auditLibPresent &&
+      forkMatch !== null &&
+      waitMatch !== null &&
+      auditedParent === spid &&
+      waitedCaller === auditedParent &&
+      waitedChild === auditedChild &&
+      waitedCode === 0
+
+    checks.push(
+      buildCheck(
+        'p3-fork-reap-audit',
+        'Trusted observation: child forked and reaped by parent via wait/waitpid',
+        !auditLibPresent ? 'unavailable' : forkAndReapObserved ? 'passed' : 'failed',
+        'FORK and matching WAITPID (exit=0) observed on submitted process',
+        !auditLibPresent
+          ? 'libka_audit.so missing'
+          : forkMatch && waitMatch
+            ? `FORK(${auditedParent}->${auditedChild}), WAITPID(reaped=${waitedChild}, code=${waitedCode})`
+            : forkMatch
+              ? `FORK(${auditedParent}->${auditedChild}), NO WAITPID observed`
+              : 'No FORK or WAITPID observed',
+        !auditLibPresent
+          ? 'Trusted process audit library unavailable.'
+          : forkAndReapObserved
+            ? `Observed parent ${auditedParent} fork child ${auditedChild} and reap it cleanly.`
+            : 'Parent did not fork and reap its child using wait() or waitpid().',
+        probeRes.durationMs,
+      ),
+    )
+
+    const noPersistentZombie = !probeRes.timedOut && zombieSeen === 0
     checks.push(
       buildCheck(
         'p3-no-zombie',
         'No persistent Z-state (defunct) child while parent is alive',
-        noZombie,
-        '0 zombie (Z) children in process table during parent execution',
-        zombieLines.length > 0
-          ? `Observed zombie: ${zombieLines.join('; ')}`
-          : '0 zombie processes observed',
-        noZombie
-          ? 'Child was reaped cleanly; no zombie entry lingered in the process table.'
-          : 'Child process remained in Z (zombie) state while parent was alive. Reap the child with wait() or waitpid() before sleeping.',
+        noPersistentZombie ? 'passed' : 'failed',
+        '0 zombie observations across parent lifetime polls',
+        `${zombieSeen} poll(s) observed Z-state child`,
+        noPersistentZombie
+          ? 'Child was reaped before parent continued; zero persistent zombies observed.'
+          : 'Child remained in Z (zombie) state while parent was alive. Reap immediately with wait()/waitpid().',
         probeRes.durationMs,
       ),
     )
@@ -111,22 +136,25 @@ export class Problem3Validator implements ProblemValidator {
     const childExitMatch = outSection.match(/child \(pid=(\d+)\): exiting/)
     const reapedMatch = outSection.match(/parent \(pid=(\d+)\): reaped child pid=(\d+) \(exit=(\d+)\)/)
     const outputValid =
+      forkAndReapObserved &&
       progExit === 0 &&
       childExitMatch !== null &&
       reapedMatch !== null &&
-      childExitMatch[1] === reapedMatch[2] &&
+      Number.parseInt(childExitMatch[1], 10) === auditedChild &&
+      Number.parseInt(reapedMatch[1], 10) === auditedParent &&
+      Number.parseInt(reapedMatch[2], 10) === auditedChild &&
       reapedMatch[3] === '0'
 
     checks.push(
       buildCheck(
         'p3-reaped-output',
-        'Parent logs reaped child PID and exit status 0',
-        outputValid,
-        'child (pid=X): exiting + parent (pid=Y): reaped child pid=X (exit=0)',
+        'Parent logs actual reaped child PID and exit status 0',
+        outputValid ? 'passed' : 'failed',
+        `child (pid=${auditedChild || 'C'}): exiting + parent (pid=${auditedParent || 'P'}): reaped child pid=${auditedChild || 'C'} (exit=0)`,
         outSection.trim() || '(empty stdout)',
         outputValid
-          ? `Parent ${reapedMatch![1]} reaped child ${reapedMatch![2]} cleanly (exit=0).`
-          : 'Expected parent/child reaping output was not observed.',
+          ? `Parent ${auditedParent} logged reaping of child ${auditedChild} (exit=0).`
+          : 'Expected reaping log matching the observed PIDs was not produced.',
         probeRes.durationMs,
       ),
     )

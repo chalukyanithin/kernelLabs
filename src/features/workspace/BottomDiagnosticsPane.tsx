@@ -91,14 +91,23 @@ export function BottomDiagnosticsPane({
                 Click <strong>Run</strong> to compile and execute your code, or{' '}
                 <strong>Submit</strong> to run automated server-side validation checks.
               </div>
-            ) : !lastOutcome.available || lastOutcome.status === 'internal_error' ? (
+            ) : !lastOutcome.available ||
+              lastOutcome.status === 'internal_error' ||
+              lastOutcome.status === 'infrastructure_error' ||
+              lastOutcome.status === 'session_expired' ||
+              lastOutcome.status === 'validation_unavailable' ? (
               <div className="flex items-start gap-2.5 rounded border border-amber-500/40 bg-amber-500/10 p-3 text-amber-400">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div className="space-y-1">
                   <div className="font-semibold">
-                    {lastOutcome.status === 'internal_error'
-                      ? 'Execution Error'
-                      : 'Execution Service Not Connected'}
+                    {lastOutcome.status === 'infrastructure_error' ||
+                    lastOutcome.status === 'internal_error'
+                      ? 'Infrastructure / Execution Error'
+                      : lastOutcome.status === 'session_expired'
+                        ? 'Session Expired'
+                        : lastOutcome.status === 'validation_unavailable'
+                          ? 'Validation Unavailable'
+                          : 'Execution Service Not Connected'}
                   </div>
                   <p className="text-[var(--ka-text-muted)]">{lastOutcome.message}</p>
                 </div>

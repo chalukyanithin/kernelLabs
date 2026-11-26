@@ -8,6 +8,29 @@ import { SessionError } from '../sessions/sessionManager.js'
 import type { CreateSessionRequest, RunRequestBody } from '../types/contracts.js'
 import { getValidator, isSupportedProblem } from '../validation/validatorRegistry.js'
 
+const RUN_BODY_SCHEMA = {
+  type: 'object',
+  required: ['requestId', 'problemSlug', 'entrypoint', 'files'],
+  properties: {
+    requestId: { type: 'string', minLength: 1, maxLength: 128 },
+    problemSlug: { type: 'string', minLength: 1, maxLength: 80 },
+    entrypoint: { type: 'string', minLength: 1, maxLength: 128 },
+    files: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 16,
+      items: {
+        type: 'object',
+        required: ['path', 'content'],
+        properties: {
+          path: { type: 'string', minLength: 1, maxLength: 128 },
+          content: { type: 'string' },
+        },
+      },
+    },
+  },
+} as const
+
 export async function registerSessionRoutes(
   app: FastifyInstance,
   deps: {
@@ -60,33 +83,7 @@ export async function registerSessionRoutes(
 
   app.post<{ Params: { id: string }; Body: RunRequestBody }>(
     '/api/v1/sessions/:id/run',
-    {
-      preHandler: authPreHandler,
-      schema: {
-        body: {
-          type: 'object',
-          required: ['requestId', 'problemSlug', 'entrypoint', 'files'],
-          properties: {
-            requestId: { type: 'string', minLength: 1, maxLength: 128 },
-            problemSlug: { type: 'string', minLength: 1, maxLength: 80 },
-            entrypoint: { type: 'string', minLength: 1, maxLength: 128 },
-            files: {
-              type: 'array',
-              minItems: 1,
-              maxItems: 16,
-              items: {
-                type: 'object',
-                required: ['path', 'content'],
-                properties: {
-                  path: { type: 'string', minLength: 1, maxLength: 128 },
-                  content: { type: 'string' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+    { preHandler: authPreHandler, schema: { body: RUN_BODY_SCHEMA } },
     async (request) => {
       const secret = extractSessionSecret(request)
       const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret)
@@ -98,46 +95,18 @@ export async function registerSessionRoutes(
         )
       }
 
-      const { response } = await deps.orchestrator.compileAndRun(
+      return deps.orchestrator.runInPlayground(
         session,
         request.body.requestId,
         request.body.files,
         request.body.entrypoint,
-        { runBinary: true },
       )
-      return response
     },
   )
 
   app.post<{ Params: { id: string }; Body: RunRequestBody }>(
     '/api/v1/sessions/:id/submit',
-    {
-      preHandler: authPreHandler,
-      schema: {
-        body: {
-          type: 'object',
-          required: ['requestId', 'problemSlug', 'entrypoint', 'files'],
-          properties: {
-            requestId: { type: 'string', minLength: 1, maxLength: 128 },
-            problemSlug: { type: 'string', minLength: 1, maxLength: 80 },
-            entrypoint: { type: 'string', minLength: 1, maxLength: 128 },
-            files: {
-              type: 'array',
-              minItems: 1,
-              maxItems: 16,
-              items: {
-                type: 'object',
-                required: ['path', 'content'],
-                properties: {
-                  path: { type: 'string', minLength: 1, maxLength: 128 },
-                  content: { type: 'string' },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+    { preHandler: authPreHandler, schema: { body: RUN_BODY_SCHEMA } },
     async (request) => {
       const secret = extractSessionSecret(request)
       const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret)
@@ -158,49 +127,13 @@ export async function registerSessionRoutes(
         )
       }
 
-      const { compiled, response } = await deps.orchestrator.compileAndRun(
+      return deps.orchestrator.gradeSubmission(
         session,
         request.body.requestId,
         request.body.files,
         request.body.entrypoint,
-        { runBinary: false },
+        validator,
       )
-
-      if (response) {
-        return {
-          ...response,
-          validationPassed: false,
-          checkResults: [
-            {
-              checkId: 'compile',
-              label: 'Compiles cleanly with GCC (-Wall -Wextra -Werror)',
-              status: 'failed' as const,
-              expected: 'exitCode = 0',
-              actual: `exitCode = ${compiled.compileResult.exitCode}`,
-              message: 'Fix compilation errors before running problem checks.',
-              durationMs: compiled.compileResult.durationMs,
-            },
-          ],
-        }
-      }
-
-      session.inFlight = true
-      session.state = 'running'
-      try {
-        return await validator.validate({
-          config: deps.config,
-          provider: deps.provider,
-          session,
-          requestId: request.body.requestId,
-          compileResult: compiled.compileResult,
-        })
-      } finally {
-        session.inFlight = false
-        if (session.state === 'running') {
-          session.state = 'ready'
-        }
-        session.lastActivityMs = Date.now()
-      }
     },
   )
 
@@ -209,7 +142,7 @@ export async function registerSessionRoutes(
     { preHandler: authPreHandler },
     async (request, reply) => {
       const secret = extractSessionSecret(request)
-      await deps.sessionManager.destroySession(request.params.id, secret)
+      await deps.sessionManager.deleteAuthorizedSession(request.params.id, secret)
       return reply.status(204).send()
     },
   )

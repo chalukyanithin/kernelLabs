@@ -13,6 +13,9 @@ export type ExecutionStatus =
   | 'time_limit_exceeded'
   | 'memory_limit_exceeded'
   | 'output_limit_exceeded'
+  | 'session_expired'
+  | 'validation_unavailable'
+  | 'infrastructure_error'
   | 'internal_error'
 
 export interface SessionLimits {
@@ -20,6 +23,7 @@ export interface SessionLimits {
   cpuCount: number
   pidsLimit: number
   executionTimeoutMs: number
+  submissionTotalTimeoutMs: number
 }
 
 export interface SessionPublicInfo {
