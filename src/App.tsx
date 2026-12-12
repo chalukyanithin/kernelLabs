@@ -1,5 +1,6 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
+import { MotionPreferencesProvider } from './hooks/useMotionPreferences'
 import { ThemeProvider } from './hooks/useTheme'
 import { HomePage } from './pages/HomePage'
 import { LabsPage } from './pages/LabsPage'
@@ -9,14 +10,14 @@ import { WorkspacePage } from './pages/WorkspacePage'
 
 function NotFoundPage() {
   return (
-    <div className="mx-auto max-w-md px-4 py-16 text-center space-y-3">
+    <div className="mx-auto max-w-md px-4 py-20 text-center space-y-3">
       <h1 className="font-mono text-lg font-semibold text-[var(--ka-text)]">404 — Route Not Found</h1>
       <p className="text-xs text-[var(--ka-text-muted)]">
-        The requested page does not exist in KernelArena.
+        The requested page does not exist in KernelLabs.
       </p>
       <Link
         to="/problems"
-        className="inline-block rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-3 py-1.5 text-xs text-[var(--ka-text)] hover:border-emerald-500"
+        className="inline-block rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-3 py-1.5 text-xs text-[var(--ka-text)] hover:border-[#22C55E]"
       >
         Go to Problem Bank
       </Link>
@@ -42,9 +43,11 @@ export function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <MotionPreferencesProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </MotionPreferencesProvider>
     </ThemeProvider>
   )
 }

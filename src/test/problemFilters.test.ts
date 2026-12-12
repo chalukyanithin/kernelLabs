@@ -43,6 +43,20 @@ describe('filterAndSortProblems', () => {
     expect(result[0].slug).toBe('the-zombie-process')
   })
 
+  it('filters by availability (available vs preview)', () => {
+    const runnable = filterAndSortProblems(PROBLEMS, {
+      ...DEFAULT_PROBLEM_FILTERS,
+      availability: 'available',
+    })
+    expect(runnable).toHaveLength(3)
+
+    const preview = filterAndSortProblems(PROBLEMS, {
+      ...DEFAULT_PROBLEM_FILTERS,
+      availability: 'preview',
+    })
+    expect(preview).toHaveLength(12)
+  })
+
   it('sorts by difficulty ascending and descending', () => {
     const asc = filterAndSortProblems(PROBLEMS, {
       ...DEFAULT_PROBLEM_FILTERS,

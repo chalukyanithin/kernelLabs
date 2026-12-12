@@ -1,8 +1,16 @@
-import { ArrowLeft, Maximize2, Minimize2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CodeEditorPane } from '../components/editor/CodeEditorPane'
-import { getProblemBySlug } from '../data/problems'
+import { getProblemBySlug, PROBLEMS } from '../data/problems'
 import { BottomDiagnosticsPane } from '../features/workspace/BottomDiagnosticsPane'
 import { ProblemDescriptionPane } from '../features/workspace/ProblemDescriptionPane'
 import { useProblemProgress } from '../hooks/useProblemProgress'
@@ -34,6 +42,7 @@ export function WorkspacePage() {
   const [session, setSession] = useState<ExecutionSession | null>(null)
   const [lastOutcome, setLastOutcome] = useState<ExecutionOutcome | null>(null)
   const [isRunning, setIsRunning] = useState(false)
+  const [mobileView, setMobileView] = useState<'problem' | 'editor' | 'diagnostics'>('problem')
 
   const workspaceRef = useRef<HTMLDivElement | null>(null)
   const rightColumnRef = useRef<HTMLDivElement | null>(null)
@@ -61,13 +70,17 @@ export function WorkspacePage() {
     inFlightRef.current = false
     latestRequestIdRef.current = null
 
-    if (currentProblem.hasInteractiveVisualization === 'zombie-process-tree') {
-      updatePreferences({ activeBottomTab: 'visualization' })
-    }
+    // Collapse file explorer by default for single-file problems
+    updatePreferences({
+      showFileExplorer: currentProblem.starterFiles.length > 1,
+      ...(currentProblem.hasInteractiveVisualization === 'zombie-process-tree'
+        ? { activeBottomTab: 'visualization', bottomCollapsed: false }
+        : {}),
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [problemSlug])
 
-  // Create & destroy ExecutionService session safely without leaking on fast unmount/navigation
+  // Create & destroy ExecutionService session safely
   useEffect(() => {
     if (!problemSlug) return
 
@@ -137,6 +150,11 @@ export function WorkspacePage() {
     )
   }
 
+  const currentIdx = PROBLEMS.findIndex((p) => p.slug === problem.slug)
+  const prevProblem = currentIdx > 0 ? PROBLEMS[currentIdx - 1] : null
+  const nextProblem =
+    currentIdx >= 0 && currentIdx < PROBLEMS.length - 1 ? PROBLEMS[currentIdx + 1] : null
+
   const handleChangeContent = (path: string, value: string) => {
     const next = { ...fileContents, [path]: value }
     setFileContents(next)
@@ -170,7 +188,8 @@ export function WorkspacePage() {
         exitCode: null,
         durationMs: null,
       })
-      updatePreferences({ activeBottomTab: 'output' })
+      updatePreferences({ activeBottomTab: 'output', bottomCollapsed: false })
+      setMobileView('diagnostics')
       return
     }
 
@@ -188,7 +207,8 @@ export function WorkspacePage() {
         exitCode: null,
         durationMs: null,
       })
-      updatePreferences({ activeBottomTab: 'output' })
+      updatePreferences({ activeBottomTab: 'output', bottomCollapsed: false })
+      setMobileView('diagnostics')
       return
     }
 
@@ -212,7 +232,6 @@ export function WorkspacePage() {
           ? await executionService.runSourceFiles(payload)
           : await executionService.submitSolution(payload)
 
-      // Discard stale response if user navigated or started a newer request
       if (
         activeSlugRef.current !== payload.problemSlug ||
         activeSessionIdRef.current !== payload.sessionId ||
@@ -222,7 +241,8 @@ export function WorkspacePage() {
       }
 
       setLastOutcome(outcome)
-      updatePreferences({ activeBottomTab: 'output' })
+      updatePreferences({ activeBottomTab: 'output', bottomCollapsed: false })
+      setMobileView('diagnostics')
 
       if (mode === 'submit' && outcome.available && outcome.validationPassed === true) {
         setStatus(problem.slug, 'completed')
@@ -248,7 +268,8 @@ export function WorkspacePage() {
         exitCode: null,
         durationMs: null,
       })
-      updatePreferences({ activeBottomTab: 'output' })
+      updatePreferences({ activeBottomTab: 'output', bottomCollapsed: false })
+      setMobileView('diagnostics')
     } finally {
       if (latestRequestIdRef.current === requestId) {
         inFlightRef.current = false
@@ -302,7 +323,7 @@ export function WorkspacePage() {
       const rect = container.getBoundingClientRect()
       const bottomHeight = rect.bottom - moveEvent.clientY
       const ratio = Math.min(0.65, Math.max(0.2, bottomHeight / rect.height))
-      updatePreferences({ bottomPaneRatio: ratio })
+      updatePreferences({ bottomPaneRatio: ratio, bottomCollapsed: false })
     }
 
     const onMouseUp = () => {
@@ -318,7 +339,10 @@ export function WorkspacePage() {
     const step = e.shiftKey ? 0.05 : 0.02
     if (e.key === 'ArrowUp') {
       e.preventDefault()
-      updatePreferences({ bottomPaneRatio: Math.min(0.65, preferences.bottomPaneRatio + step) })
+      updatePreferences({
+        bottomPaneRatio: Math.min(0.65, preferences.bottomPaneRatio + step),
+        bottomCollapsed: false,
+      })
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
       updatePreferences({ bottomPaneRatio: Math.max(0.2, preferences.bottomPaneRatio - step) })
@@ -327,6 +351,12 @@ export function WorkspacePage() {
 
   const sessionStateLabel = session?.state ?? 'disconnected'
   const isAvailableProblem = problem.availability === 'available'
+  const canExecute = executionService.isAvailable && isAvailableProblem
+  const executionDisabledReason = !executionService.isAvailable
+    ? 'Execution backend not connected in preview mode'
+    : !isAvailableProblem
+      ? 'This challenge is preview-only'
+      : undefined
 
   return (
     <div
@@ -337,26 +367,59 @@ export function WorkspacePage() {
       }
     >
       {/* Workspace Sub-header */}
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-[var(--ka-border)] bg-[var(--ka-surface)] px-3 text-xs">
-        <div className="flex items-center gap-2.5">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--ka-border)] bg-[var(--ka-surface)] px-3 text-xs">
+        <div className="flex min-w-0 items-center gap-2">
           <Link
             to="/problems"
             className="inline-flex items-center gap-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Problems</span>
+            <span className="hidden sm:inline">Problems</span>
           </Link>
-          <span className="text-[var(--ka-border-strong)]">/</span>
-          <span className="font-mono text-[var(--ka-text)]">
-            #{problem.id} {problem.title}
+
+          <div className="flex items-center rounded border border-[var(--ka-border)] bg-[var(--ka-bg)]">
+            {prevProblem ? (
+              <Link
+                to={`/problems/${prevProblem.slug}`}
+                title={`Previous: #${prevProblem.id} ${prevProblem.title}`}
+                aria-label="Previous problem"
+                className="p-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <span className="p-1 text-[var(--ka-text-subtle)] opacity-40">
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </span>
+            )}
+            {nextProblem ? (
+              <Link
+                to={`/problems/${nextProblem.slug}`}
+                title={`Next: #${nextProblem.id} ${nextProblem.title}`}
+                aria-label="Next problem"
+                className="border-l border-[var(--ka-border)] p-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <span className="border-l border-[var(--ka-border)] p-1 text-[var(--ka-text-subtle)] opacity-40">
+                <ChevronRight className="h-3.5 w-3.5" />
+              </span>
+            )}
+          </div>
+
+          <span className="truncate font-medium text-[var(--ka-text)]">
+            <span className="font-mono text-[var(--ka-text-subtle)]">#{problem.id}</span>{' '}
+            {problem.title}
           </span>
+
           {isAvailableProblem ? (
-            <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-500">
-              Available
+            <span className="hidden rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#22C55E] sm:inline">
+              Runnable
             </span>
           ) : (
-            <span className="rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ka-text-subtle)]">
-              Preview Only
+            <span className="hidden rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ka-text-subtle)] sm:inline">
+              Preview
             </span>
           )}
         </div>
@@ -365,6 +428,24 @@ export function WorkspacePage() {
           <span className="hidden rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--ka-text-muted)] sm:inline">
             session: {sessionStateLabel}
           </span>
+
+          <button
+            type="button"
+            onClick={() => updatePreferences({ bottomCollapsed: !preferences.bottomCollapsed })}
+            title={preferences.bottomCollapsed ? 'Expand terminal panel' : 'Collapse terminal panel'}
+            aria-label={
+              preferences.bottomCollapsed ? 'Expand terminal panel' : 'Collapse terminal panel'
+            }
+            className="hidden items-center gap-1 rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-2 py-1 text-xs text-[var(--ka-text-muted)] hover:text-[var(--ka-text)] lg:inline-flex"
+          >
+            {preferences.bottomCollapsed ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+            <span>Panel</span>
+          </button>
+
           <button
             type="button"
             onClick={() => updatePreferences({ isFullscreen: !preferences.isFullscreen })}
@@ -381,13 +462,38 @@ export function WorkspacePage() {
         </div>
       </div>
 
+      {/* Mobile Tab Switcher (< lg) */}
+      <div className="flex border-b border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] lg:hidden">
+        {(
+          [
+            ['problem', 'Description'],
+            ['editor', 'Editor'],
+            ['diagnostics', 'Terminal / Output'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setMobileView(key)}
+            className={`flex-1 border-b-2 py-2 text-xs font-medium transition-colors ${
+              mobileView === key
+                ? 'border-[#22C55E] text-[var(--ka-text)]'
+                : 'border-transparent text-[var(--ka-text-muted)]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* Main Split Workspace */}
-      <div
-        ref={workspaceRef}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
-      >
+      <div ref={workspaceRef} className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         {/* Left Panel */}
-        <div className="min-h-[380px] border-b border-[var(--ka-border)] lg:min-h-0 lg:border-b-0">
+        <div
+          className={`${
+            mobileView === 'problem' ? 'flex-1' : 'hidden'
+          } min-h-0 lg:block lg:flex-none`}
+        >
           <div className="h-full lg:hidden">
             <ProblemDescriptionPane
               problem={problem}
@@ -418,18 +524,29 @@ export function WorkspacePage() {
           aria-valuemax={68}
           onMouseDown={startHorizontalResize}
           onKeyDown={handleHorizontalKeyDown}
-          className="hidden w-1.5 shrink-0 cursor-col-resize bg-[var(--ka-border)] transition-colors hover:bg-emerald-500/60 focus:bg-emerald-500 focus:outline-none lg:block"
+          className="hidden w-1.5 shrink-0 cursor-col-resize bg-[var(--ka-border)] transition-colors hover:bg-[#22C55E]/60 focus:bg-[#22C55E] focus:outline-none lg:block"
         />
 
         {/* Right Column: Editor + Bottom Panel */}
-        <div ref={rightColumnRef} className="flex min-w-0 flex-1 flex-col">
-          <div className="min-h-[340px] flex-1 lg:min-h-0">
+        <div
+          ref={rightColumnRef}
+          className={`${
+            mobileView === 'problem' ? 'hidden' : 'flex'
+          } min-w-0 flex-1 flex-col lg:flex`}
+        >
+          <div
+            className={`${
+              mobileView === 'editor' ? 'flex-1' : 'hidden'
+            } min-h-0 lg:block lg:flex-1`}
+          >
             <CodeEditorPane
               files={problem.starterFiles}
               activeFilePath={activeFilePath}
               fileContents={fileContents}
               showFileExplorer={preferences.showFileExplorer}
               isRunning={isRunning}
+              canExecute={canExecute}
+              executionDisabledReason={executionDisabledReason}
               onToggleFileExplorer={() =>
                 updatePreferences({ showFileExplorer: !preferences.showFileExplorer })
               }
@@ -441,36 +558,42 @@ export function WorkspacePage() {
             />
           </div>
 
-          {/* Vertical Resizer (Desktop + Keyboard Accessible) */}
-          <div
-            role="separator"
-            tabIndex={0}
-            aria-orientation="horizontal"
-            aria-label="Resize editor and diagnostics panels"
-            aria-valuenow={Math.round(preferences.bottomPaneRatio * 100)}
-            aria-valuemin={20}
-            aria-valuemax={65}
-            onMouseDown={startVerticalResize}
-            onKeyDown={handleVerticalKeyDown}
-            className="hidden h-1.5 shrink-0 cursor-row-resize bg-[var(--ka-border)] transition-colors hover:bg-emerald-500/60 focus:bg-emerald-500 focus:outline-none lg:block"
-          />
+          {!preferences.bottomCollapsed && (
+            <>
+              {/* Vertical Resizer (Desktop + Keyboard Accessible) */}
+              <div
+                role="separator"
+                tabIndex={0}
+                aria-orientation="horizontal"
+                aria-label="Resize editor and diagnostics panels"
+                aria-valuenow={Math.round(preferences.bottomPaneRatio * 100)}
+                aria-valuemin={20}
+                aria-valuemax={65}
+                onMouseDown={startVerticalResize}
+                onKeyDown={handleVerticalKeyDown}
+                className="hidden h-1.5 shrink-0 cursor-row-resize bg-[var(--ka-border)] transition-colors hover:bg-[#22C55E]/60 focus:bg-[#22C55E] focus:outline-none lg:block"
+              />
 
-          <div
-            className="h-[320px] shrink-0 border-t border-[var(--ka-border)] lg:h-[var(--ka-bottom-h)] lg:border-t-0"
-            style={
-              {
-                '--ka-bottom-h': `${Math.round(preferences.bottomPaneRatio * 100)}%`,
-              } as React.CSSProperties
-            }
-          >
-            <BottomDiagnosticsPane
-              problem={problem}
-              activeTab={preferences.activeBottomTab}
-              onTabChange={(tab) => updatePreferences({ activeBottomTab: tab })}
-              lastOutcome={lastOutcome}
-              session={session}
-            />
-          </div>
+              <div
+                className={`${
+                  mobileView === 'diagnostics' ? 'flex-1' : 'hidden'
+                } min-h-0 border-t border-[var(--ka-border)] lg:block lg:h-[var(--ka-bottom-h)] lg:flex-none lg:shrink-0 lg:border-t-0`}
+                style={
+                  {
+                    '--ka-bottom-h': `${Math.round(preferences.bottomPaneRatio * 100)}%`,
+                  } as React.CSSProperties
+                }
+              >
+                <BottomDiagnosticsPane
+                  problem={problem}
+                  activeTab={preferences.activeBottomTab}
+                  onTabChange={(tab) => updatePreferences({ activeBottomTab: tab })}
+                  lastOutcome={lastOutcome}
+                  session={session}
+                />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

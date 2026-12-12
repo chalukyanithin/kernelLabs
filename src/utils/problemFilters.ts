@@ -6,6 +6,7 @@ export const DEFAULT_PROBLEM_FILTERS: ProblemFilterState = {
   category: 'all',
   difficulty: 'all',
   challengeType: 'all',
+  availability: 'all',
   status: 'all',
   sortBy: 'id',
   sortOrder: 'asc',
@@ -45,6 +46,12 @@ export function filterAndSortProblems(
 
     if (filters.challengeType !== 'all' && problem.challengeType !== filters.challengeType) {
       return false
+    }
+
+    if (filters.availability !== 'all') {
+      const isAvailable = problem.availability === 'available'
+      if (filters.availability === 'available' && !isAvailable) return false
+      if (filters.availability === 'preview' && isAvailable) return false
     }
 
     if (filters.status !== 'all') {

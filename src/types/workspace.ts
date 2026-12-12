@@ -6,6 +6,7 @@ export type BottomPanelTab = 'terminal' | 'output' | 'test-cases' | 'visualizati
 export interface WorkspacePreferences {
   leftPaneRatio: number
   bottomPaneRatio: number
+  bottomCollapsed: boolean
   isFullscreen: boolean
   showFileExplorer: boolean
   activeLeftTab: LeftPanelTab
@@ -17,6 +18,7 @@ export interface ProblemFilterState {
   category: string
   difficulty: string
   challengeType: string
+  availability: 'all' | 'available' | 'preview'
   status: string
   sortBy: 'id' | 'title' | 'difficulty' | 'category'
   sortOrder: 'asc' | 'desc'

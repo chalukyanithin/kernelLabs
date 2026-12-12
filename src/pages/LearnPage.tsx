@@ -9,15 +9,18 @@ export function LearnPage() {
   const { getStatus } = useProblemProgress()
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-[1440px] space-y-8 px-4 py-8">
       <div>
-        <h1 className="text-xl font-semibold text-[var(--ka-text)]">Learning Paths</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
+          Learning Paths
+        </h1>
         <p className="mt-1 text-xs text-[var(--ka-text-muted)]">
-          Structured systems engineering tracks connecting Linux fundamentals to kernel internals and performance tuning.
+          Structured systems engineering tracks connecting Linux fundamentals to kernel internals
+          and performance tuning.
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {LEARNING_PATHS.map((track) => {
           const allSlugs = track.modules.flatMap((m) => m.problemSlugs)
           const completedCount = allSlugs.filter((slug) => getStatus(slug) === 'completed').length
@@ -25,17 +28,17 @@ export function LearnPage() {
           return (
             <section
               key={track.id}
-              className="flex flex-col justify-between rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-5 space-y-4"
+              className="flex flex-col justify-between rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)] p-5 space-y-4"
             >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--ka-text-muted)]">
-                    <BookOpen className="h-3 w-3 text-emerald-500" />
+                    <BookOpen className="h-3 w-3 text-[#22C55E]" />
                     {track.level}
                   </span>
                   <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--ka-text-subtle)]">
                     <Clock className="h-3 w-3" />
-                    ~{track.estimatedHours}h • {completedCount}/{allSlugs.length} local
+                    ~{track.estimatedHours}h • {completedCount}/{allSlugs.length} completed
                   </span>
                 </div>
 
@@ -47,7 +50,7 @@ export function LearnPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="font-mono text-[var(--ka-text-subtle)]">Prerequisites:</span>
+                  <span className="text-[var(--ka-text-subtle)]">Prerequisites:</span>
                   {track.prerequisites.map((prereq) => (
                     <span
                       key={prereq}
@@ -64,15 +67,13 @@ export function LearnPage() {
                       key={mod.id}
                       className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3 space-y-2"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--ka-text)]">
-                            Module {idx + 1}: {mod.title}
-                          </div>
-                          <p className="mt-0.5 text-[11px] text-[var(--ka-text-muted)]">
-                            {mod.summary}
-                          </p>
+                      <div>
+                        <div className="text-xs font-semibold text-[var(--ka-text)]">
+                          Module {idx + 1}: {mod.title}
                         </div>
+                        <p className="mt-0.5 text-[11px] text-[var(--ka-text-muted)]">
+                          {mod.summary}
+                        </p>
                       </div>
 
                       <div className="flex flex-wrap gap-1">

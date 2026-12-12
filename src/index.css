@@ -3,50 +3,63 @@
 
 @layer base {
   :root {
-    --ka-bg: #f8fafc;
+    --ka-bg: #fafafa;
     --ka-surface: #ffffff;
-    --ka-surface-elevated: #f1f5f9;
-    --ka-surface-subtle: #e2e8f0;
-    --ka-border: #d4d8dd;
-    --ka-border-strong: #b8bec7;
-    --ka-text: #0f172a;
-    --ka-text-muted: #475569;
-    --ka-text-subtle: #64748b;
-    --ka-accent: #16a34a;
-    --ka-accent-hover: #15803d;
-    --ka-accent-muted: rgba(22, 163, 74, 0.12);
-    --ka-code-bg: #f1f5f9;
-    --ka-terminal-bg: #0f1115;
-    --ka-terminal-fg: #e5e7eb;
+    --ka-surface-elevated: #f4f4f5;
+    --ka-surface-subtle: #e4e4e7;
+    --ka-border: #e4e4e7;
+    --ka-border-strong: #d4d4d8;
+    --ka-text: #09090b;
+    --ka-text-muted: #52525b;
+    --ka-text-subtle: #71717a;
+    --ka-accent: #15803d;
+    --ka-accent-hi: #166534;
+    --ka-accent-hover: #14532d;
+    --ka-accent-muted: rgba(21, 128, 61, 0.1);
+    --ka-code-bg: #f4f4f5;
+    --ka-terminal-bg: #080909;
+    --ka-terminal-fg: #f5f5f5;
     --ka-danger: #dc2626;
-    --ka-warning: #d97706;
+    --ka-warning: #b45309;
   }
 
   html.dark {
-    --ka-bg: #0d0f12;
-    --ka-surface: #13161b;
-    --ka-surface-elevated: #191d24;
-    --ka-surface-subtle: #20252e;
-    --ka-border: #252a34;
-    --ka-border-strong: #343b48;
-    --ka-text: #e6edf3;
-    --ka-text-muted: #9aa4b2;
-    --ka-text-subtle: #6e7785;
+    --ka-bg: #080909;
+    --ka-surface: #101212;
+    --ka-surface-elevated: #181b19;
+    --ka-surface-subtle: #1f2421;
+    --ka-border: #262c28;
+    --ka-border-strong: #323a35;
+    --ka-text: #f5f5f5;
+    --ka-text-muted: #a1a1aa;
+    --ka-text-subtle: #71717a;
     --ka-accent: #22c55e;
+    --ka-accent-hi: #4ade80;
     --ka-accent-hover: #16a34a;
-    --ka-accent-muted: rgba(34, 197, 94, 0.14);
-    --ka-code-bg: #101318;
-    --ka-terminal-bg: #0b0d10;
-    --ka-terminal-fg: #d1d5db;
+    --ka-accent-muted: rgba(34, 197, 94, 0.12);
+    --ka-code-bg: #0c0e0d;
+    --ka-terminal-bg: #080909;
+    --ka-terminal-fg: #f5f5f5;
     --ka-danger: #ef4444;
     --ka-warning: #f59e0b;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--ka-bg);
     color: var(--ka-text);
     margin: 0;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   code,
@@ -57,7 +70,7 @@
   }
 }
 
-/* Compact custom scrollbars for engineering workspace */
+/* Precision scrollbars */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--ka-border-strong) transparent;

@@ -40,9 +40,9 @@ export function PreviewTerminal({
       fontSize: 12,
       fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
       theme: {
-        background: '#0b0d10',
-        foreground: '#d1d5db',
-        cursor: '#22c55e',
+        background: '#080909',
+        foreground: '#F5F5F5',
+        cursor: '#22C55E',
         selectionBackground: 'rgba(34, 197, 94, 0.25)',
       },
       rows: 10,
@@ -61,21 +61,21 @@ export function PreviewTerminal({
 
     if (!canConnectLive) {
       setWsState(executionService.isAvailable ? (session?.state ?? 'disconnected') : 'unavailable')
-      term.writeln('\x1b[1;33m[KernelArena Terminal Preview]\x1b[0m')
+      term.writeln('\x1b[1;32m[KernelLabs Terminal Preview]\x1b[0m')
       if (!executionService.isAvailable) {
-        term.writeln('Status: \x1b[33mExecution backend not configured (Preview mode).\x1b[0m')
-        term.writeln('Set VITE_EXECUTION_API_URL to connect to the local Docker execution server.')
+        term.writeln('Status: \x1b[33mPreview mode (execution backend not connected).\x1b[0m')
+        term.writeln('Configure VITE_EXECUTION_API_URL locally to attach a live Linux container.')
       } else if (!isAvailableProblem) {
-        term.writeln(`Problem '${problemSlug}' is preview-only; live container execution is disabled.`)
+        term.writeln(`Challenge '${problemSlug}' is preview-only; live execution is disabled.`)
       } else {
         term.writeln(`Session state: ${session?.state ?? 'connecting'} (${session?.environmentLabel ?? ''})`)
       }
-      term.write('\r\n\x1b[90mpreview@kernelarena:~$ \x1b[0m')
+      term.write('\r\n\x1b[90mpreview@kernellabs:~$ \x1b[0m')
 
       const disposable = term.onData((data) => {
         if (data === '\r') {
           term.write(
-            '\r\n\x1b[33m[preview]\x1b[0m Live container terminal is not active for this session.\r\n\x1b[90mpreview@kernelarena:~$ \x1b[0m',
+            '\r\n\x1b[33m[preview]\x1b[0m Live container terminal is not active for this session.\r\n\x1b[90mpreview@kernellabs:~$ \x1b[0m',
           )
         }
       })
@@ -131,7 +131,15 @@ export function PreviewTerminal({
       term.dispose()
       termRef.current = null
     }
-  }, [canConnectLive, problemSlug, isAvailableProblem, session?.sessionId, session?.state, session?.environmentLabel, reconnectNonce])
+  }, [
+    canConnectLive,
+    problemSlug,
+    isAvailableProblem,
+    session?.sessionId,
+    session?.state,
+    session?.environmentLabel,
+    reconnectNonce,
+  ])
 
   const handleResetTerminal = () => {
     termRef.current?.clear()
@@ -141,24 +149,24 @@ export function PreviewTerminal({
   }
 
   return (
-    <div className="flex h-full flex-col bg-[#0b0d10]">
+    <div className="flex h-full flex-col bg-[#080909]">
       <div
         className={`flex items-center justify-between border-b px-3 py-1.5 text-[11px] ${
           canConnectLive && wsState === 'ready'
-            ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
+            ? 'border-[#22C55E]/25 bg-[#22C55E]/10 text-[#4ADE80]'
             : 'border-amber-500/20 bg-amber-500/10 text-amber-300'
         }`}
       >
         <span className="inline-flex items-center gap-1.5 font-mono">
           {canConnectLive && wsState === 'ready' ? (
-            <Wifi className="h-3.5 w-3.5 text-emerald-400" />
+            <Wifi className="h-3.5 w-3.5 text-[#22C55E]" />
           ) : (
             <AlertCircle className="h-3.5 w-3.5 text-amber-400" />
           )}
           <span>
             {canConnectLive
               ? `Container PTY (${wsState})${statusDetail ? ` — ${statusDetail}` : ''}`
-              : 'Preview Terminal — Not connected to a live Linux container'}
+              : 'Preview Terminal — Local execution backend not connected'}
           </span>
         </span>
 

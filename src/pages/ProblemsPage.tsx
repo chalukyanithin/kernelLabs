@@ -4,6 +4,7 @@ import { ProblemFiltersBar } from '../components/problems/ProblemFiltersBar'
 import { ProblemTable } from '../components/problems/ProblemTable'
 import { PROBLEMS } from '../data/problems'
 import { useProblemProgress } from '../hooks/useProblemProgress'
+import { executionService } from '../services/executionService'
 import type { ProblemFilterState } from '../types/workspace'
 import { DEFAULT_PROBLEM_FILTERS, filterAndSortProblems } from '../utils/problemFilters'
 
@@ -54,16 +55,20 @@ export function ProblemsPage() {
   )
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6">
+    <div className="mx-auto max-w-[1440px] space-y-5 px-4 py-8">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--ka-text)]">Problem Bank</h1>
-          <p className="text-xs text-[var(--ka-text-muted)]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
+            Problem Bank
+          </h1>
+          <p className="mt-1 text-xs text-[var(--ka-text-muted)]">
             Hands-on Linux internals, systems programming, debugging, and kernel challenges.
           </p>
         </div>
-        <div className="font-mono text-xs text-[var(--ka-text-subtle)]">
-          Status tracked locally in browser
+        <div className="font-mono text-[11px] text-[var(--ka-text-subtle)]">
+          {executionService.isAvailable
+            ? 'Local execution backend configured'
+            : 'Static preview mode • progress saved locally'}
         </div>
       </div>
 

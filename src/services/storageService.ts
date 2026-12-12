@@ -11,6 +11,7 @@ const KEYS = {
 export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = {
   leftPaneRatio: 0.44,
   bottomPaneRatio: 0.36,
+  bottomCollapsed: false,
   isFullscreen: false,
   showFileExplorer: true,
   activeLeftTab: 'description',

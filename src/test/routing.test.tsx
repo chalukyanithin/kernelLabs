@@ -2,26 +2,29 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App'
+import { MotionPreferencesProvider } from '../hooks/useMotionPreferences'
 import { ThemeProvider } from '../hooks/useTheme'
 
 function renderAtRoute(route: string) {
   return render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={[route]}>
-        <AppRoutes />
-      </MemoryRouter>
+      <MotionPreferencesProvider>
+        <MemoryRouter initialEntries={[route]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </MotionPreferencesProvider>
     </ThemeProvider>,
   )
 }
 
 describe('Application Routing', () => {
-  it('renders the homepage headline and CTAs', () => {
+  it('renders the KernelLabs homepage headline and CTAs', () => {
     renderAtRoute('/')
-    expect(screen.getByText('Master Linux. Engineer the System.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Start Solving/i })).toHaveAttribute('href', '/problems')
-    expect(screen.getByRole('link', { name: /Explore Learning Paths/i })).toHaveAttribute(
+    expect(screen.getByText('Go beneath the code.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Start solving/i })).toHaveAttribute('href', '/problems')
+    expect(screen.getByRole('link', { name: /Explore the system/i })).toHaveAttribute(
       'href',
-      '/learn',
+      '#system-architecture',
     )
   })
 

@@ -1,8 +1,8 @@
-# KernelArena
+# KernelLabs
 
-**Master Linux. Engineer the System.**
+**Go beneath the code.**
 
-KernelArena is a practice platform for Linux internals, operating systems, low-level programming, and systems engineering challenges.
+KernelLabs (formerly KernelArena) is a Linux internals, systems programming, and low-level engineering practice platform.
 
 - **Public Static Preview (Vercel):** Runs in **Preview Mode** (`UnavailableExecutionService`) with no backend connected.
 - **Local Development Mode:** Connects the React + Monaco + xterm.js workspace to a **local Fastify + Docker Engine execution backend** (`server/`) for real GCC compilation, Linux execution, interactive PTY terminals, and automated validation of the first 3 challenges.

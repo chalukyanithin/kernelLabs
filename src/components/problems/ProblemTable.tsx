@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Problem, ProblemStatus } from '../../types/problem'
 import type { ProblemFilterState } from '../../types/workspace'
-import { ChallengeTypeBadge, DifficultyBadge, StatusIndicator } from '../common/Badges'
+import { DifficultyBadge, StatusIndicator } from '../common/Badges'
 
 interface ProblemTableProps {
   problems: Problem[]
@@ -26,23 +26,23 @@ export function ProblemTable({
       return <ArrowUpDown className="h-3 w-3 text-[var(--ka-text-subtle)]" />
     }
     return sortOrder === 'asc' ? (
-      <ArrowUp className="h-3 w-3 text-emerald-500" />
+      <ArrowUp className="h-3 w-3 text-[#22C55E]" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-emerald-500" />
+      <ArrowDown className="h-3 w-3 text-[#22C55E]" />
     )
   }
 
   if (problems.length === 0) {
     return (
-      <div className="rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-10 text-center">
+      <div className="rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)] p-10 text-center">
         <p className="text-sm font-medium text-[var(--ka-text)]">No matching challenges found</p>
         <p className="mt-1 text-xs text-[var(--ka-text-muted)]">
-          Adjust your search query or clear active category, difficulty, or type filters.
+          Adjust your search query or clear active subsystem, difficulty, or availability filters.
         </p>
         <button
           type="button"
           onClick={onResetFilters}
-          className="mt-4 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ka-text)] hover:border-emerald-500"
+          className="mt-4 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ka-text)] hover:border-[#22C55E]"
         >
           Reset all filters
         </button>
@@ -51,11 +51,11 @@ export function ProblemTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded border border-[var(--ka-border)] bg-[var(--ka-surface)]">
+    <div className="overflow-x-auto rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)]">
       <table className="w-full border-collapse text-left text-xs">
         <thead>
-          <tr className="border-b border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] text-[11px] font-medium uppercase tracking-wider text-[var(--ka-text-subtle)]">
-            <th className="w-16 px-3 py-2.5">
+          <tr className="border-b border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] text-[11px] font-medium text-[var(--ka-text-subtle)]">
+            <th className="w-14 px-3 py-2.5">
               <button
                 type="button"
                 onClick={() => onSort('id')}
@@ -65,7 +65,7 @@ export function ProblemTable({
                 {renderSortIcon('id')}
               </button>
             </th>
-            <th className="w-16 px-3 py-2.5">Status</th>
+            <th className="w-14 px-3 py-2.5">Status</th>
             <th className="px-3 py-2.5">
               <button
                 type="button"
@@ -82,11 +82,11 @@ export function ProblemTable({
                 onClick={() => onSort('category')}
                 className="inline-flex items-center gap-1 hover:text-[var(--ka-text)]"
               >
-                <span>Category</span>
+                <span>Subsystem</span>
                 {renderSortIcon('category')}
               </button>
             </th>
-            <th className="w-28 px-3 py-2.5">
+            <th className="w-24 px-3 py-2.5">
               <button
                 type="button"
                 onClick={() => onSort('difficulty')}
@@ -96,12 +96,15 @@ export function ProblemTable({
                 {renderSortIcon('difficulty')}
               </button>
             </th>
-            <th className="w-28 px-3 py-2.5">Type</th>
+            <th className="w-24 px-3 py-2.5">Type</th>
+            <th className="w-24 px-3 py-2.5">Execution</th>
+            <th className="w-20 px-3 py-2.5 text-right">Est.</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--ka-border)]">
           {problems.map((problem) => {
             const status = statusMap[problem.slug] ?? 'unattempted'
+            const isRunnable = problem.availability === 'available'
             return (
               <tr
                 key={problem.slug}
@@ -116,31 +119,30 @@ export function ProblemTable({
                 <td className="px-3 py-2.5">
                   <Link
                     to={`/problems/${problem.slug}`}
-                    className="font-medium text-[var(--ka-text)] hover:text-emerald-500"
+                    className="font-medium text-[var(--ka-text)] transition-colors hover:text-[#22C55E]"
                   >
                     {problem.title}
                   </Link>
-                  {problem.availability === 'available' ? (
-                    <span className="ml-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-500">
-                      Available
-                    </span>
-                  ) : (
-                    <span className="ml-2 rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ka-text-subtle)]">
-                      Preview
-                    </span>
-                  )}
                   {problem.hasInteractiveVisualization && (
-                    <span className="ml-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-500">
-                      Interactive Sim
-                    </span>
+                    <span className="ml-2 text-[11px] text-[#22C55E]">• Interactive Sim</span>
                   )}
                 </td>
                 <td className="px-3 py-2.5 text-[var(--ka-text-muted)]">{problem.category}</td>
                 <td className="px-3 py-2.5">
                   <DifficultyBadge difficulty={problem.difficulty} />
                 </td>
-                <td className="px-3 py-2.5">
-                  <ChallengeTypeBadge type={problem.challengeType} />
+                <td className="px-3 py-2.5 text-[var(--ka-text-muted)]">
+                  {problem.challengeType}
+                </td>
+                <td className="px-3 py-2.5 font-mono text-[11px]">
+                  {isRunnable ? (
+                    <span className="text-[#22C55E]">Runnable</span>
+                  ) : (
+                    <span className="text-[var(--ka-text-subtle)]">Preview</span>
+                  )}
+                </td>
+                <td className="px-3 py-2.5 text-right font-mono text-[11px] text-[var(--ka-text-subtle)]">
+                  {problem.estimatedMinutes}m
                 </td>
               </tr>
             )

@@ -1,4 +1,4 @@
-import Editor from '@monaco-editor/react'
+import Editor, { type Monaco } from '@monaco-editor/react'
 import { FileCode2, FolderTree, Lock, Play, RotateCcw, Send } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import type { ProblemFile } from '../../types/problem'
@@ -9,6 +9,8 @@ interface CodeEditorPaneProps {
   fileContents: Record<string, string>
   showFileExplorer: boolean
   isRunning: boolean
+  canExecute: boolean
+  executionDisabledReason?: string
   onToggleFileExplorer: () => void
   onSelectFile: (path: string) => void
   onChangeContent: (path: string, value: string) => void
@@ -32,12 +34,55 @@ function toMonacoLanguage(lang: ProblemFile['language']): string {
   }
 }
 
+function defineKernelLabsThemes(monaco: Monaco) {
+  monaco.editor.defineTheme('kernellabs-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '6B7280', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '4ADE80' },
+      { token: 'type', foreground: '86EFAC' },
+      { token: 'string', foreground: 'D1FAE5' },
+      { token: 'number', foreground: 'F59E0B' },
+    ],
+    colors: {
+      'editor.background': '#080909',
+      'editor.foreground': '#F5F5F5',
+      'editor.lineHighlightBackground': '#101212',
+      'editorLineNumber.foreground': '#52525B',
+      'editorLineNumber.activeForeground': '#22C55E',
+      'editorCursor.foreground': '#22C55E',
+      'editor.selectionBackground': '#16653455',
+    },
+  })
+
+  monaco.editor.defineTheme('kernellabs-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'keyword', foreground: '15803D' },
+      { token: 'type', foreground: '166534' },
+    ],
+    colors: {
+      'editor.background': '#FFFFFF',
+      'editor.foreground': '#09090B',
+      'editor.lineHighlightBackground': '#F4F4F5',
+      'editorLineNumber.foreground': '#A1A1AA',
+      'editorLineNumber.activeForeground': '#15803D',
+      'editorCursor.foreground': '#15803D',
+      'editor.selectionBackground': '#22C55E33',
+    },
+  })
+}
+
 export function CodeEditorPane({
   files,
   activeFilePath,
   fileContents,
   showFileExplorer,
   isRunning,
+  canExecute,
+  executionDisabledReason,
   onToggleFileExplorer,
   onSelectFile,
   onChangeContent,
@@ -70,7 +115,7 @@ export function CodeEditorPane({
 
           {activeFile && (
             <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--ka-text)]">
-              <FileCode2 className="h-3.5 w-3.5 text-emerald-500" />
+              <FileCode2 className="h-3.5 w-3.5 text-[#22C55E]" />
               <span>{activeFile.path}</span>
               <span className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-1.5 py-0.5 text-[10px] uppercase text-[var(--ka-text-subtle)]">
                 {activeFile.language}
@@ -90,7 +135,7 @@ export function CodeEditorPane({
             type="button"
             onClick={onResetCode}
             title="Reset code to starter template"
-            className="inline-flex items-center gap-1 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1 text-xs text-[var(--ka-text-muted)] transition-colors hover:border-[var(--ka-border-strong)] hover:text-[var(--ka-text)]"
+            className="inline-flex items-center gap-1 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1 text-xs text-[var(--ka-text-muted)] transition-colors hover:border-[var(--ka-border-strong)] hover:text-[var(--ka-text)] active:scale-[0.98]"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Reset</span>
@@ -100,9 +145,10 @@ export function CodeEditorPane({
             type="button"
             onClick={onRun}
             disabled={isRunning}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-emerald-500/50 disabled:opacity-50"
+            title={canExecute ? 'Compile and run in sandbox' : executionDisabledReason}
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E]/60 active:scale-[0.98] disabled:opacity-50"
           >
-            <Play className="h-3 w-3 text-emerald-500" />
+            <Play className="h-3 w-3 text-[#22C55E]" />
             <span>Run</span>
           </button>
 
@@ -110,7 +156,8 @@ export function CodeEditorPane({
             type="button"
             onClick={onSubmit}
             disabled={isRunning}
-            className="inline-flex items-center gap-1.5 rounded border border-emerald-500 bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-50"
+            title={canExecute ? 'Submit for automated grading' : executionDisabledReason}
+            className="inline-flex items-center gap-1.5 rounded bg-[#22C55E] px-2.5 py-1 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.98] disabled:opacity-50"
           >
             <Send className="h-3 w-3" />
             <span>Submit</span>
@@ -125,8 +172,8 @@ export function CodeEditorPane({
             aria-label="Workspace files"
             className="w-44 shrink-0 overflow-y-auto border-r border-[var(--ka-border)] bg-[var(--ka-bg)] p-2"
           >
-            <div className="mb-1.5 px-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--ka-text-subtle)]">
-              Workspace
+            <div className="mb-1.5 px-1.5 text-[11px] font-medium text-[var(--ka-text-subtle)]">
+              Files
             </div>
             <ul className="space-y-0.5">
               {files.map((file) => {
@@ -158,7 +205,8 @@ export function CodeEditorPane({
               height="100%"
               language={toMonacoLanguage(activeFile.language)}
               value={currentContent}
-              theme={theme === 'dark' ? 'vs-dark' : 'light'}
+              beforeMount={defineKernelLabsThemes}
+              theme={theme === 'dark' ? 'kernellabs-dark' : 'kernellabs-light'}
               onChange={(val) => {
                 if (!activeFile.readOnly && val !== undefined) {
                   onChangeContent(activeFile.path, val)
