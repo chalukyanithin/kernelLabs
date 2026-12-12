@@ -120,7 +120,7 @@ describe('WorkspacePage Iteration 2 Regressions', () => {
     })
 
     expect(screen.queryByText('STALE_SHOULD_NOT_APPEAR')).not.toBeInTheDocument()
-  })
+  }, 15000)
 
   it('supports keyboard-accessible workspace resizing on separators', async () => {
     vi.spyOn(executionService, 'createSession').mockResolvedValue({

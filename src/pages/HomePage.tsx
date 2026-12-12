@@ -1,10 +1,10 @@
 import { ArrowDown, ArrowRight, Play } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { SystemArchitectureSection } from '../components/architecture/SystemArchitectureSection'
 import { ExecutionJourneySection } from '../components/home/ExecutionJourneySection'
 import { LEARNING_PATHS } from '../data/learningPaths'
 import { PROBLEMS } from '../data/problems'
+import { SystemExperience } from '../features/system-scene/SystemExperience'
 import { useMotionPreferences } from '../hooks/useMotionPreferences'
 import { PROBLEM_CATEGORIES } from '../types/problem'
 
@@ -116,7 +116,7 @@ export function HomePage() {
       </section>
 
       {/* Interactive 3D System Architecture */}
-      <SystemArchitectureSection />
+      <SystemExperience />
 
       {/* Scroll-Driven 4-Layer Technical Storytelling */}
       <ExecutionJourneySection />
