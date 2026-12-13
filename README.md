@@ -103,6 +103,7 @@ cd server && npm ci && npm run dev
 # In a second terminal:
 npm ci && npm run dev
 ```
+> **Windows without Docker (WSL2 Fallback):** When `KA_EXECUTION_PROVIDER=auto` (default) and Docker Engine is unavailable on Windows, the backend automatically falls back to `WslContainerProvider` using your local WSL2 distro (`KA_WSL_DISTRO=Ubuntu`, requiring `gcc`). **Security note:** WSL2 fallback shares your local Linux distro without per-container namespaces, cgroups, or network isolation and is strictly for single-user local development.
 
 ---
 

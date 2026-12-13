@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { buildApp } from './app.js'
 import { loadConfig } from './config/env.js'
+import type { ContainerProvider } from './containers/containerProvider.js'
 import { DockerContainerProvider } from './containers/dockerContainerProvider.js'
+import {
+  isDockerDaemonAvailable,
+  isWslAvailable,
+  WslContainerProvider,
+} from './containers/wslContainerProvider.js'
 
 // Load server/.env if present in local development
 try {
@@ -22,20 +28,47 @@ try {
   // .env is optional
 }
 
+async function selectProvider(config: ReturnType<typeof loadConfig>): Promise<{
+  provider: ContainerProvider
+  mode: 'docker' | 'wsl'
+}> {
+  if (config.executionProvider === 'docker') {
+    return { provider: new DockerContainerProvider(config), mode: 'docker' }
+  }
+  if (config.executionProvider === 'wsl') {
+    return { provider: new WslContainerProvider(config), mode: 'wsl' }
+  }
+
+  if (await isDockerDaemonAvailable()) {
+    return { provider: new DockerContainerProvider(config), mode: 'docker' }
+  }
+  if (process.platform === 'win32' && (await isWslAvailable(config.wslDistro))) {
+    return { provider: new WslContainerProvider(config), mode: 'wsl' }
+  }
+  return { provider: new DockerContainerProvider(config), mode: 'docker' }
+}
+
 async function main() {
   const config = loadConfig()
-  const provider = new DockerContainerProvider(config)
+  const { provider, mode } = await selectProvider(config)
   const { app, sessionManager } = await buildApp(config, provider)
+
+  if (mode === 'wsl') {
+    app.log.warn(
+      { distro: config.wslDistro },
+      'Docker daemon unavailable; using WSL2 local-dev fallback provider (no container namespace/cgroup isolation)',
+    )
+  }
 
   try {
     const orphansRemoved = await sessionManager.reconcileOrphans()
     if (orphansRemoved > 0) {
-      app.log.info({ orphansRemoved }, 'Cleaned up orphaned KernelArena containers from previous run')
+      app.log.info({ orphansRemoved }, 'Cleaned up orphaned KernelLabs workspaces from previous run')
     }
   } catch (err) {
     app.log.warn(
       { err: err instanceof Error ? err.message : String(err) },
-      'Docker orphan reconciliation skipped (Docker CLI/daemon unavailable at startup)',
+      'Startup orphan reconciliation skipped (execution provider unavailable)',
     )
   }
 

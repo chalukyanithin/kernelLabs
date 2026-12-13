@@ -1,8 +1,12 @@
+export type ExecutionProviderMode = 'auto' | 'docker' | 'wsl'
+
 export interface ServerConfig {
   host: string
   port: number
   corsOrigin: string
   authToken: string
+  executionProvider: ExecutionProviderMode
+  wslDistro: string
   dockerImage: string
   maxActiveSessions: number
   maxTotalContainers: number
@@ -35,11 +39,16 @@ function floatEnv(name: string, fallback: number): number {
 
 export function loadConfig(): ServerConfig {
   const maxActiveSessions = intEnv('KA_MAX_ACTIVE_SESSIONS', 3)
+  const rawProvider = (process.env.KA_EXECUTION_PROVIDER ?? 'auto').toLowerCase()
+  const executionProvider: ExecutionProviderMode =
+    rawProvider === 'docker' || rawProvider === 'wsl' ? rawProvider : 'auto'
   return {
     host: process.env.KA_HOST ?? '127.0.0.1',
     port: intEnv('KA_PORT', 4000),
     corsOrigin: process.env.KA_CORS_ORIGIN ?? 'http://localhost:5173',
     authToken: process.env.KA_DEV_TOKEN ?? 'kernelarena-local-dev-token',
+    executionProvider,
+    wslDistro: process.env.KA_WSL_DISTRO ?? 'Ubuntu',
     dockerImage: process.env.KA_DOCKER_IMAGE ?? 'kernelarena-sandbox:bookworm-v1',
     maxActiveSessions,
     maxTotalContainers: intEnv('KA_MAX_TOTAL_CONTAINERS', maxActiveSessions * 2),
