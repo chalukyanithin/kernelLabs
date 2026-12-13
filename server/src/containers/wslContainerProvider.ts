@@ -115,7 +115,7 @@ export async function isWslAvailable(distro: string = 'Ubuntu'): Promise<boolean
     execFile(
       'wsl',
       ['-d', distro, '--', 'which', 'gcc'],
-      { timeout: 15000, windowsHide: true },
+      { timeout: 30000, windowsHide: true },
       (err, stdout) => {
         resolve(!err && stdout.trim().length > 0)
       },
@@ -246,7 +246,7 @@ export class WslContainerProvider implements ContainerProvider {
     const res = await runWslCommand(
       this.distro,
       ['mkdir', '-p', `${root}/workspace`, `${root}/tmp`],
-      { timeoutMs: 10000 },
+      { timeoutMs: 30000 },
     )
     if (res.exitCode !== 0) {
       throw new Error(`Failed to create WSL workspace: ${res.stderr || res.stdout}`)
