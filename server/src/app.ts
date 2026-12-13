@@ -1,10 +1,14 @@
+import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import websocket from '@fastify/websocket'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { registerAuthRoutes } from './api/authRoutes.js'
 import { registerHealthRoutes } from './api/healthRoutes.js'
+import { registerProgressRoutes } from './api/progressRoutes.js'
 import { registerSessionRoutes } from './api/sessionRoutes.js'
 import type { ServerConfig } from './config/env.js'
 import type { ContainerProvider } from './containers/containerProvider.js'
+import type { AppDb } from './db/client.js'
 import { ExecutionOrchestrator } from './execution/executionOrchestrator.js'
 import { registerErrorHandler } from './middleware/errorHandler.js'
 import { SessionManager } from './sessions/sessionManager.js'
@@ -18,6 +22,7 @@ export interface AppContext {
 export async function buildApp(
   config: ServerConfig,
   provider: ContainerProvider,
+  db: AppDb | null = null,
 ): Promise<AppContext> {
   const app = Fastify({
     logger: {
@@ -41,10 +46,12 @@ export async function buildApp(
 
   await app.register(cors, {
     origin: config.corsOrigin,
-    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-ka-dev-token', 'x-ka-session-secret'],
   })
 
+  await app.register(cookie)
   await app.register(websocket)
 
   app.setErrorHandler(registerErrorHandler)
@@ -53,11 +60,14 @@ export async function buildApp(
   const orchestrator = new ExecutionOrchestrator(config, provider, sessionManager)
 
   await registerHealthRoutes(app, config)
+  await registerAuthRoutes(app, { config, db })
+  await registerProgressRoutes(app, { config, db })
   await registerSessionRoutes(app, {
     config,
     provider,
     sessionManager,
     orchestrator,
+    db,
   })
   await registerTerminalGateway(app, {
     config,

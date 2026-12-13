@@ -21,6 +21,11 @@ export interface ServerConfig {
   maxOutputBytes: number
   wsMaxConnectionsPerSession: number
   wsMaxInputBytes: number
+  databaseUrl?: string
+  googleClientId?: string
+  googleClientSecret?: string
+  googleRedirectUri?: string
+  sessionJwtSecret: string
 }
 
 function intEnv(name: string, fallback: number): number {
@@ -63,5 +68,11 @@ export function loadConfig(): ServerConfig {
     maxOutputBytes: intEnv('KA_MAX_OUTPUT_BYTES', 64 * 1024),
     wsMaxConnectionsPerSession: intEnv('KA_WS_MAX_CONN_PER_SESSION', 2),
     wsMaxInputBytes: intEnv('KA_WS_MAX_INPUT_BYTES', 4096),
+    databaseUrl: process.env.DATABASE_URL?.trim() || undefined,
+    googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || undefined,
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || undefined,
+    googleRedirectUri: process.env.GOOGLE_REDIRECT_URI?.trim() || undefined,
+    sessionJwtSecret:
+      process.env.SESSION_JWT_SECRET?.trim() || 'kernellabs-local-dev-session-secret-change-me',
   }
 }

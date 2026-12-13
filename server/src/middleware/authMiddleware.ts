@@ -1,6 +1,17 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import {
+  type AuthUser,
+  SESSION_COOKIE_NAME,
+  verifySessionJwt,
+} from '../auth/sessionJwt.js'
 import type { ServerConfig } from '../config/env.js'
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    authUser?: AuthUser
+  }
+}
 
 export function isValidDevToken(provided: string | undefined, expected: string): boolean {
   if (!provided) return false
@@ -27,14 +38,59 @@ export function extractSessionSecret(request: FastifyRequest): string | undefine
   return typeof secret === 'string' && secret.length > 0 ? secret : undefined
 }
 
+export async function resolveRequestAuthUser(
+  request: FastifyRequest,
+  config: ServerConfig,
+): Promise<AuthUser | null> {
+  if (request.authUser) return request.authUser
+
+  const cookieToken = request.cookies?.[SESSION_COOKIE_NAME]
+  if (cookieToken) {
+    const user = await verifySessionJwt(cookieToken, config.sessionJwtSecret)
+    if (user) {
+      request.authUser = user
+      return user
+    }
+  }
+
+  const auth = request.headers.authorization
+  if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
+    const bearer = auth.slice('Bearer '.length).trim()
+    const user = await verifySessionJwt(bearer, config.sessionJwtSecret)
+    if (user) {
+      request.authUser = user
+      return user
+    }
+  }
+
+  return null
+}
+
 export function createAuthPreHandler(config: ServerConfig) {
   return async function authPreHandler(request: FastifyRequest, reply: FastifyReply) {
+    const user = await resolveRequestAuthUser(request, config)
+    if (user) return
+
     const token = extractBearerOrHeaderToken(request)
     if (!isValidDevToken(token, config.authToken)) {
       return reply.status(401).send({
         error: {
           code: 'UNAUTHORIZED',
-          message: 'Missing or invalid local development access token.',
+          message: 'Missing or invalid access credentials.',
+        },
+      })
+    }
+  }
+}
+
+export function createRequireUserPreHandler(config: ServerConfig) {
+  return async function requireUserPreHandler(request: FastifyRequest, reply: FastifyReply) {
+    const user = await resolveRequestAuthUser(request, config)
+    if (!user) {
+      return reply.status(401).send({
+        error: {
+          code: 'AUTH_REQUIRED',
+          message: 'Google sign-in is required for this operation.',
         },
       })
     }

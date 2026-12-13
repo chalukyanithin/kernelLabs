@@ -246,6 +246,7 @@ export class RemoteExecutionService implements ExecutionService {
   private async fetchJson<T>(path: string, init: RequestInit): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...init,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         'x-ka-dev-token': this.devToken,

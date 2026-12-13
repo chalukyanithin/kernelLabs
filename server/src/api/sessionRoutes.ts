@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import type { ServerConfig } from '../config/env.js'
 import type { ContainerProvider } from '../containers/containerProvider.js'
+import type { AppDb } from '../db/client.js'
+import { submissions, userProgress } from '../db/schema.js'
 import type { ExecutionOrchestrator } from '../execution/executionOrchestrator.js'
 import { createAuthPreHandler, extractSessionSecret } from '../middleware/authMiddleware.js'
 import type { SessionManager } from '../sessions/sessionManager.js'
@@ -38,6 +40,7 @@ export async function registerSessionRoutes(
     provider: ContainerProvider
     sessionManager: SessionManager
     orchestrator: ExecutionOrchestrator
+    db?: AppDb | null
   },
 ) {
   const authPreHandler = createAuthPreHandler(deps.config)
@@ -127,13 +130,48 @@ export async function registerSessionRoutes(
         )
       }
 
-      return deps.orchestrator.gradeSubmission(
+      const result = await deps.orchestrator.gradeSubmission(
         session,
         request.body.requestId,
         request.body.files,
         request.body.entrypoint,
         validator,
       )
+
+      if (deps.db && request.authUser) {
+        const now = new Date()
+        await deps.db.insert(submissions).values({
+          userId: request.authUser.userId,
+          problemSlug: session.problemSlug,
+          status: result.status,
+          validationPassed: Boolean(result.validationPassed),
+          checkResultsJson: result.checkResults ?? [],
+          filesJson: request.body.files,
+          durationMs: result.durationMs ?? null,
+        })
+
+        if (result.validationPassed) {
+          await deps.db
+            .insert(userProgress)
+            .values({
+              userId: request.authUser.userId,
+              problemSlug: session.problemSlug,
+              solvedAt: now,
+              draftFilesJson: request.body.files,
+              updatedAt: now,
+            })
+            .onConflictDoUpdate({
+              target: [userProgress.userId, userProgress.problemSlug],
+              set: {
+                solvedAt: now,
+                draftFilesJson: request.body.files,
+                updatedAt: now,
+              },
+            })
+        }
+      }
+
+      return result
     },
   )
 

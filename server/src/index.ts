@@ -9,6 +9,7 @@ import {
   isWslAvailable,
   WslContainerProvider,
 } from './containers/wslContainerProvider.js'
+import { createDatabase, type DatabaseHandle } from './db/client.js'
 
 // Load server/.env if present in local development
 try {
@@ -51,7 +52,24 @@ async function selectProvider(config: ReturnType<typeof loadConfig>): Promise<{
 async function main() {
   const config = loadConfig()
   const { provider, mode } = await selectProvider(config)
-  const { app, sessionManager } = await buildApp(config, provider)
+
+  let dbHandle: DatabaseHandle | null = null
+  if (config.databaseUrl) {
+    try {
+      dbHandle = await createDatabase(config.databaseUrl)
+    } catch (err) {
+      console.error(
+        'PostgreSQL connection failed; starting without persistent DB/OAuth:',
+        err instanceof Error ? err.message : String(err),
+      )
+    }
+  }
+
+  const { app, sessionManager } = await buildApp(config, provider, dbHandle?.db ?? null)
+
+  if (dbHandle) {
+    app.log.info('Connected to PostgreSQL and verified schema')
+  }
 
   if (mode === 'wsl') {
     app.log.warn(
@@ -78,6 +96,7 @@ async function main() {
     sessionManager.stopSweeper()
     await sessionManager.destroyAll()
     await app.close()
+    if (dbHandle) await dbHandle.close()
     process.exit(0)
   }
 

@@ -1,7 +1,8 @@
-import { Menu, Moon, Search, Sun, X } from 'lucide-react'
+import { LogOut, Menu, Moon, Search, Sun, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
 import { useMotionPreferences } from '../../hooks/useMotionPreferences'
 import { useTheme } from '../../hooks/useTheme'
 import { CommandPalette } from '../common/CommandPalette'
@@ -10,6 +11,7 @@ import { KernelLabsLogo } from '../common/KernelLabsLogo'
 export function Navbar() {
   const { theme, toggleTheme } = useTheme()
   const { shouldAnimate } = useMotionPreferences()
+  const auth = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
@@ -99,6 +101,34 @@ export function Navbar() {
             >
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
+
+            {auth.configured &&
+              (auth.authenticated && auth.user ? (
+                <div className="flex items-center gap-2 pl-1">
+                  <span className="max-w-[140px] truncate text-xs font-medium text-[var(--ka-text-muted)]">
+                    {auth.user.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void auth.signOut()}
+                    aria-label="Sign out"
+                    title="Sign out"
+                    className="flex h-8 items-center gap-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 text-xs text-[var(--ka-text-muted)] transition-colors hover:border-[var(--ka-border-strong)] hover:text-[var(--ka-text)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              ) : (
+                auth.signInUrl && (
+                  <a
+                    href={auth.signInUrl}
+                    className="inline-flex h-8 items-center rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-3 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E] hover:text-[#4ADE80]"
+                  >
+                    Sign in
+                  </a>
+                )
+              ))}
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
