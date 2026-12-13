@@ -43,6 +43,7 @@ export function WorkspacePage() {
   const [lastOutcome, setLastOutcome] = useState<ExecutionOutcome | null>(null)
   const [isRunning, setIsRunning] = useState(false)
   const [mobileView, setMobileView] = useState<'problem' | 'editor' | 'diagnostics'>('problem')
+  const [reconnectNonce, setReconnectNonce] = useState(0)
 
   const workspaceRef = useRef<HTMLDivElement | null>(null)
   const rightColumnRef = useRef<HTMLDivElement | null>(null)
@@ -130,7 +131,7 @@ export function WorkspacePage() {
         void executionService.destroySession(createdSessionId)
       }
     }
-  }, [problemSlug])
+  }, [problemSlug, reconnectNonce])
 
   if (!problem) {
     return (
@@ -414,20 +415,31 @@ export function WorkspacePage() {
           </span>
 
           {isAvailableProblem ? (
-            <span className="hidden rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#22C55E] sm:inline">
+            <span className="hidden items-center gap-1.5 text-xs text-[#22C55E] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
               Runnable
             </span>
           ) : (
-            <span className="hidden rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ka-text-subtle)] sm:inline">
+            <span className="hidden text-xs text-[var(--ka-text-subtle)] sm:inline">
               Preview
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="hidden rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--ka-text-muted)] sm:inline">
+        <div className="flex items-center gap-2.5">
+          <span className="hidden font-mono text-[11px] text-[var(--ka-text-muted)] sm:inline">
             session: {sessionStateLabel}
           </span>
+          {(sessionStateLabel === 'failed' || sessionStateLabel === 'expired') &&
+            executionService.isAvailable && (
+              <button
+                type="button"
+                onClick={() => setReconnectNonce((n) => n + 1)}
+                className="text-xs font-medium text-[#22C55E] hover:underline"
+              >
+                Reconnect
+              </button>
+            )}
 
           <button
             type="button"

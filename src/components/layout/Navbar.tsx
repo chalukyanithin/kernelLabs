@@ -81,15 +81,13 @@ export function Navbar() {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
-              className="inline-flex h-8 w-56 items-center justify-between rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 text-xs text-[var(--ka-text-subtle)] transition-colors hover:border-[var(--ka-border-strong)] hover:text-[var(--ka-text-muted)]"
+              className="inline-flex h-8 w-56 items-center justify-between rounded-md border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 text-xs text-[var(--ka-text-subtle)] transition-colors hover:border-[var(--ka-border-strong)] hover:text-[var(--ka-text-muted)]"
             >
               <span className="inline-flex items-center gap-2">
                 <Search className="h-3.5 w-3.5" />
                 <span>Search challenges...</span>
               </span>
-              <kbd className="rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-1.5 py-0.5 font-mono text-[10px]">
-                ⌘K
-              </kbd>
+              <span className="font-mono text-[11px] text-[var(--ka-text-subtle)]">⌘K</span>
             </button>
 
             <button

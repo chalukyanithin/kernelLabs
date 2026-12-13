@@ -37,7 +37,7 @@ export function HomePage() {
 
   return (
     <div className="bg-[var(--ka-bg)]">
-      {/* Cinematic Restrained Hero */}
+      {/* Hero */}
       <section
         onMouseMove={handleHeroMouseMove}
         onMouseLeave={() => setSpotlight((s) => ({ ...s, active: false }))}
@@ -49,67 +49,41 @@ export function HomePage() {
             className="pointer-events-none absolute inset-0 transition-opacity duration-300"
             style={{
               opacity: spotlight.active ? 1 : 0.45,
-              background: `radial-gradient(640px circle at ${spotlight.x}% ${spotlight.y}%, rgba(34, 197, 94, 0.08), transparent 65%)`,
+              background: `radial-gradient(640px circle at ${spotlight.x}% ${spotlight.y}%, rgba(34, 197, 94, 0.07), transparent 65%)`,
             }}
           />
         )}
 
         <div className="relative mx-auto max-w-[1440px] px-4 py-20 sm:py-28">
-          <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
-            <div className="space-y-6 lg:col-span-8">
-              <div className="inline-flex items-center gap-2 font-mono text-xs text-[#22C55E]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-                <span>KernelLabs • Linux Systems Engineering</span>
-              </div>
+          <div className="max-w-3xl space-y-6">
+            <p className="text-xs font-medium tracking-wide text-[#22C55E]">
+              Linux Systems Engineering
+            </p>
 
-              <h1 className="text-4xl font-semibold tracking-tight text-[var(--ka-text)] sm:text-6xl sm:leading-[1.05]">
-                Go beneath the code.
-              </h1>
+            <h1 className="text-4xl font-semibold tracking-[-0.03em] text-[var(--ka-text)] sm:text-6xl sm:leading-[1.04]">
+              Go beneath the code.
+            </h1>
 
-              <p className="max-w-2xl text-base leading-relaxed text-[var(--ka-text-muted)] sm:text-lg">
-                Practice Linux internals, systems programming and low-level engineering through
-                hands-on challenges.
-              </p>
+            <p className="max-w-2xl text-base leading-relaxed text-[var(--ka-text-muted)] sm:text-lg">
+              Practice Linux internals, systems programming and low-level engineering through
+              hands-on challenges.
+            </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  to="/problems"
-                  className="inline-flex items-center gap-2 rounded bg-[#22C55E] px-5 py-2.5 text-sm font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.99]"
-                >
-                  <span>Start solving</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a
-                  href="#system-architecture"
-                  className="inline-flex items-center gap-2 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-5 py-2.5 text-sm font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E]/60 hover:bg-[var(--ka-surface-elevated)]"
-                >
-                  <span>Explore the system</span>
-                  <ArrowDown className="h-4 w-4 text-[var(--ka-text-muted)]" />
-                </a>
-              </div>
-            </div>
-
-            {/* Minimal Technical Index */}
-            <div className="border-l border-[var(--ka-border)] pl-6 lg:col-span-4">
-              <div className="space-y-3 text-xs">
-                <div className="font-mono text-[11px] text-[var(--ka-text-subtle)]">
-                  System Scope
-                </div>
-                <div className="space-y-2 text-[var(--ka-text-muted)]">
-                  <div className="flex items-center justify-between border-b border-[var(--ka-border)] pb-2">
-                    <span>User Space &amp; Syscalls</span>
-                    <span className="font-mono text-[var(--ka-text)]">Ring 3</span>
-                  </div>
-                  <div className="flex items-center justify-between border-b border-[var(--ka-border)] pb-2">
-                    <span>Kernel &amp; Process Lifecycle</span>
-                    <span className="font-mono text-[var(--ka-text)]">Ring 0</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Memory, Cache &amp; I/O</span>
-                    <span className="font-mono text-[#22C55E]">Hardware</span>
-                  </div>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                to="/problems"
+                className="inline-flex items-center gap-2 rounded-md bg-[#22C55E] px-5 py-2.5 text-sm font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.99]"
+              >
+                <span>Start solving</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="#system-architecture"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-5 py-2.5 text-sm font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E]/60 hover:bg-[var(--ka-surface-elevated)]"
+              >
+                <span>Explore the system</span>
+                <ArrowDown className="h-4 w-4 text-[var(--ka-text-muted)]" />
+              </a>
             </div>
           </div>
         </div>
@@ -118,17 +92,16 @@ export function HomePage() {
       {/* Interactive 3D System Architecture */}
       <SystemExperience />
 
-      {/* Scroll-Driven 4-Layer Technical Storytelling */}
+      {/* 4-Layer Technical Storytelling */}
       <ExecutionJourneySection />
 
-      {/* Curated Asymmetric Sections */}
+      {/* Curated Sections */}
       <div className="mx-auto max-w-[1440px] space-y-20 px-4 py-16">
         {/* Start Here + Featured Interactive Visualization */}
-        <section className="grid gap-10 lg:grid-cols-12">
+        <section className="grid gap-12 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
-            <div className="font-mono text-xs text-[#22C55E]">03 / Start Here</div>
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
-              Three foundational challenges.
+            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ka-text)]">
+              Start here
             </h2>
             <p className="text-sm leading-relaxed text-[var(--ka-text-muted)]">
               Begin with direct Linux system calls, child process creation, and heap memory
@@ -140,7 +113,7 @@ export function HomePage() {
                 <Link
                   key={problem.slug}
                   to={`/problems/${problem.slug}`}
-                  className="group flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-[var(--ka-surface)]/60"
+                  className="group flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-[var(--ka-surface)]/50"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2.5">
@@ -152,7 +125,7 @@ export function HomePage() {
                       </span>
                     </div>
                     <p className="truncate text-xs text-[var(--ka-text-muted)]">
-                      {problem.category} • ~{problem.estimatedMinutes} min
+                      {problem.category} · ~{problem.estimatedMinutes} min
                     </p>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-[var(--ka-text-subtle)] group-hover:text-[#22C55E]" />
@@ -164,10 +137,10 @@ export function HomePage() {
           {/* Featured Interactive System Visualization */}
           <div className="lg:col-span-7">
             <div className="overflow-hidden rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)]">
-              <div className="flex items-center justify-between border-b border-[var(--ka-border)] px-4 py-3">
+              <div className="flex items-center justify-between border-b border-[var(--ka-border)] px-5 py-3.5">
                 <div>
-                  <div className="font-mono text-[11px] text-[#22C55E]">
-                    Featured Interactive Simulation
+                  <div className="text-xs font-medium text-[#22C55E]">
+                    Interactive Process Simulation
                   </div>
                   <h3 className="text-sm font-semibold text-[var(--ka-text)]">
                     #3 The Zombie Process — Process Table Lifecycle
@@ -175,7 +148,7 @@ export function HomePage() {
                 </div>
                 <Link
                   to="/problems/the-zombie-process"
-                  className="inline-flex items-center gap-1.5 rounded bg-[#22C55E] px-3 py-1.5 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#22C55E] px-3 py-1.5 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80]"
                 >
                   <Play className="h-3 w-3" />
                   <span>Open workspace</span>
@@ -193,21 +166,21 @@ export function HomePage() {
                   </code>
                 </pre>
 
-                <div className="space-y-2.5 p-4 text-xs sm:col-span-5">
-                  <div className="font-mono text-[11px] text-[var(--ka-text-subtle)]">
-                    Simulated Process States
+                <div className="space-y-3 p-4 text-xs sm:col-span-5">
+                  <div className="text-xs font-medium text-[var(--ka-text-subtle)]">
+                    Process State Transitions
                   </div>
-                  <div className="space-y-2 font-mono text-[11px]">
-                    <div className="flex items-center justify-between rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 py-1.5">
-                      <span>parent (2103)</span>
+                  <div className="divide-y divide-[var(--ka-border)] font-mono text-[11px]">
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-[var(--ka-text)]">parent (2103)</span>
                       <span className="text-[#22C55E]">S sleeping</span>
                     </div>
-                    <div className="ml-3 flex items-center justify-between rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5">
-                      <span>child (2104)</span>
+                    <div className="flex items-center justify-between py-2 pl-3">
+                      <span className="text-[var(--ka-text-muted)]">└ child (2104)</span>
                       <span className="text-amber-500">Z defunct</span>
                     </div>
-                    <div className="ml-3 flex items-center justify-between rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-2.5 py-1.5">
-                      <span>waitpid(2104)</span>
+                    <div className="flex items-center justify-between py-2 pl-3">
+                      <span className="text-[var(--ka-text-muted)]">└ waitpid(2104)</span>
                       <span className="text-[#4ADE80]">reaped</span>
                     </div>
                   </div>
@@ -220,12 +193,9 @@ export function HomePage() {
         {/* Explore by Subsystem */}
         <section className="space-y-5">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <div className="font-mono text-xs text-[#22C55E]">04 / Subsystems</div>
-              <h2 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
-                Explore by Linux subsystem
-              </h2>
-            </div>
+            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ka-text)]">
+              Explore by Linux subsystem
+            </h2>
             <Link
               to="/problems"
               className="inline-flex items-center gap-1 text-xs font-medium text-[#22C55E] hover:underline"
@@ -253,10 +223,9 @@ export function HomePage() {
         <section className="grid gap-12 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between">
-              <div>
-                <div className="font-mono text-xs text-[#22C55E]">05 / Curriculum</div>
-                <h2 className="text-xl font-semibold text-[var(--ka-text)]">Learning paths</h2>
-              </div>
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ka-text)]">
+                Learning paths
+              </h2>
               <Link to="/learn" className="text-xs font-medium text-[#22C55E] hover:underline">
                 All tracks
               </Link>
@@ -272,7 +241,7 @@ export function HomePage() {
                   <div>
                     <div className="text-sm font-medium text-[var(--ka-text)]">{track.title}</div>
                     <div className="text-xs text-[var(--ka-text-muted)]">
-                      {track.level} • ~{track.estimatedHours}h
+                      {track.level} · ~{track.estimatedHours}h
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[var(--ka-text-subtle)]" />
@@ -282,12 +251,11 @@ export function HomePage() {
           </div>
 
           <div className="space-y-4 lg:col-span-6">
-            <div>
-              <div className="font-mono text-xs text-[#22C55E]">06 / Workflow</div>
-              <h2 className="text-xl font-semibold text-[var(--ka-text)]">How KernelLabs works</h2>
-            </div>
+            <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ka-text)]">
+              How KernelLabs works
+            </h2>
 
-            <ol className="space-y-3 border-l border-[var(--ka-border)] pl-5">
+            <ol className="space-y-4 border-l border-[var(--ka-border)] pl-5">
               {[
                 {
                   title: 'Write C in a focused IDE workspace',

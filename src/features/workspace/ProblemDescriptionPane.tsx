@@ -131,13 +131,12 @@ export function ProblemDescriptionPane({
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {problem.prerequisites.map((prereq) => (
-                  <span
-                    key={prereq}
-                    className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2 py-0.5 text-[11px] text-[var(--ka-text-subtle)]"
-                  >
-                    Prereq: <InlineRichText text={prereq} />
+              <div className="pt-1 text-[11px] text-[var(--ka-text-subtle)]">
+                Prerequisites:{' '}
+                {problem.prerequisites.map((prereq, idx) => (
+                  <span key={prereq}>
+                    {idx > 0 && ' · '}
+                    <InlineRichText text={prereq} />
                   </span>
                 ))}
               </div>

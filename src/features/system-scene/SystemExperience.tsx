@@ -116,32 +116,30 @@ export function SystemExperience() {
       {/* Header + Controls */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div className="space-y-1.5">
-          <div className="font-mono text-xs text-[#22C55E]">01 / Interactive System</div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
-            Inspect the hardware architecture.
+          <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ka-text)]">
+            Inspect the hardware architecture
           </h2>
           <p className="max-w-2xl text-sm text-[var(--ka-text-muted)]">
-            Select any subsystem to focus the camera, explode internal CPU/GPU/RAM layers, and
+            Select any subsystem to focus the camera, explode internal CPU, GPU, or RAM layers, and
             trace conceptual kernel-to-hardware data paths.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Quality Presets */}
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           {show3D && (
             <div
               role="group"
               aria-label="Rendering quality preset"
-              className="flex items-center rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-0.5 text-xs"
+              className="flex items-center gap-1 border-r border-[var(--ka-border)] pr-3"
             >
               {(['high', 'balanced', 'low'] as const).map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => setQuality(q)}
-                  className={`rounded px-2 py-1 font-mono text-[11px] capitalize transition-colors ${
+                  className={`px-2 py-1 capitalize transition-colors ${
                     quality === q
-                      ? 'bg-[var(--ka-surface-elevated)] font-semibold text-[#22C55E]'
+                      ? 'font-semibold text-[#22C55E]'
                       : 'text-[var(--ka-text-subtle)] hover:text-[var(--ka-text)]'
                   }`}
                 >
@@ -156,7 +154,7 @@ export function SystemExperience() {
               <button
                 type="button"
                 onClick={() => setPaused((p) => !p)}
-                className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1.5 text-xs text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+                className="inline-flex items-center gap-1.5 text-[var(--ka-text-muted)] transition-colors hover:text-[var(--ka-text)]"
               >
                 {paused || !shouldAnimate ? (
                   <Play className="h-3.5 w-3.5" />
@@ -173,7 +171,7 @@ export function SystemExperience() {
                   setExplodeAmount(0)
                   setResetSignal((s) => s + 1)
                 }}
-                className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1.5 text-xs text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+                className="inline-flex items-center gap-1.5 text-[var(--ka-text-muted)] transition-colors hover:text-[var(--ka-text)]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset view</span>
@@ -184,7 +182,7 @@ export function SystemExperience() {
           <button
             type="button"
             onClick={() => setUse2D((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1.5 text-xs text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+            className="inline-flex items-center gap-1.5 text-[var(--ka-text-muted)] transition-colors hover:text-[var(--ka-text)]"
           >
             <Box className="h-3.5 w-3.5" />
             <span>{show3D ? '2D view' : '3D view'}</span>
@@ -194,7 +192,7 @@ export function SystemExperience() {
             type="button"
             onClick={() => setFullscreen((f) => !f)}
             aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen 3D explorer'}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1.5 text-xs text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+            className="inline-flex items-center gap-1.5 text-[var(--ka-text-muted)] transition-colors hover:text-[var(--ka-text)]"
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span>{fullscreen ? 'Exit' : 'Fullscreen'}</span>
@@ -218,7 +216,7 @@ export function SystemExperience() {
             <SceneErrorBoundary fallback={fallbackView}>
               <Suspense
                 fallback={
-                  <div className="flex h-full items-center justify-center font-mono text-xs text-[#A1A1AA]">
+                  <div className="flex h-full items-center justify-center text-xs text-[#A1A1AA]">
                     Initializing 3D hardware scene...
                   </div>
                 }
@@ -241,31 +239,28 @@ export function SystemExperience() {
             fallbackView
           )}
 
-          {/* Top-Left Telemetry & Disclaimer Overlay */}
-          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-2">
-            <span className="rounded border border-[#262C28] bg-[#080909]/85 px-2.5 py-1 font-mono text-[10px] text-[#A1A1AA]">
-              Conceptual system model — not live telemetry or a commercial die map
-            </span>
+          {/* Unboxed subtle caption & telemetry */}
+          <div className="pointer-events-none absolute left-4 top-3 flex items-center gap-3 text-[11px] text-[#71717A]">
+            <span>Conceptual system model (not live telemetry)</span>
             {fpsStats && show3D && (
-              <span className="rounded border border-[#262C28] bg-[#080909]/85 px-2 py-1 font-mono text-[10px] text-[#4ADE80]">
-                {fpsStats.fps} FPS ({fpsStats.frameMs}ms)
+              <span className="font-mono text-[#4ADE80]">
+                {fpsStats.fps} FPS · {fpsStats.frameMs}ms
               </span>
             )}
           </div>
 
-          {/* Bottom-Left Legend */}
-          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded border border-[#262C28] bg-[#080909]/85 px-3 py-1.5 font-mono text-[10px] text-[#A1A1AA]">
+          <div className="pointer-events-none absolute bottom-3 left-4 flex flex-wrap items-center gap-4 text-[11px] text-[#A1A1AA]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-              Conceptual data path
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+              Signal path
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-sm bg-[#aeb5bc]" />
-              Aluminum / Heatsink
+              <span className="h-1.5 w-1.5 rounded-sm bg-[#aeb5bc]" />
+              Aluminum
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-sm bg-[#d9a426]" />
-              Gold / Copper contacts
+              <span className="h-1.5 w-1.5 rounded-sm bg-[#d9a426]" />
+              Gold / Copper
             </span>
           </div>
         </div>
@@ -273,30 +268,27 @@ export function SystemExperience() {
         {/* Inspector & Camera Choreography Panel */}
         <div className="flex flex-col justify-between border-t border-[#262C28] bg-[#101212] p-5 text-[#F5F5F5] lg:col-span-4 lg:border-l lg:border-t-0">
           <div className="space-y-5">
-            {/* Camera Focus Selector */}
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] text-[#71717A]">Camera Focus</div>
-              <div className="flex flex-wrap gap-1.5">
-                {FOCUSABLE_COMPONENTS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleSelectComponent(id)}
-                    className={`rounded border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                      selectedId === id
-                        ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#4ADE80]'
-                        : 'border-[#262C28] bg-[#080909] text-[#A1A1AA] hover:text-[#F5F5F5]'
-                    }`}
-                  >
-                    {SYSTEM_COMPONENTS[id].shortCode}
-                  </button>
-                ))}
-              </div>
+            {/* Clean Tab-style Focus Selector */}
+            <div className="flex items-center gap-3 overflow-x-auto border-b border-[#262C28] pb-2.5">
+              {FOCUSABLE_COMPONENTS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleSelectComponent(id)}
+                  className={`shrink-0 text-xs font-medium transition-colors ${
+                    selectedId === id
+                      ? 'text-[#22C55E]'
+                      : 'text-[#71717A] hover:text-[#F5F5F5]'
+                  }`}
+                >
+                  {SYSTEM_COMPONENTS[id].shortCode}
+                </button>
+              ))}
             </div>
 
             {/* Interactive Exploded View Slider (CPU, GPU, RAM) */}
             {selectedMeta.explodedSupported && show3D && (
-              <div className="space-y-2 rounded border border-[#262C28] bg-[#080909] p-3">
+              <div className="space-y-2 border-b border-[#262C28] pb-4">
                 <div className="flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-medium text-[#F5F5F5]">
                     <Layers className="h-3.5 w-3.5 text-[#22C55E]" />
@@ -305,7 +297,7 @@ export function SystemExperience() {
                   <button
                     type="button"
                     onClick={() => setExplodeAmount((v) => (v > 0.5 ? 0 : 1))}
-                    className="font-mono text-[11px] text-[#22C55E] hover:underline"
+                    className="text-xs font-medium text-[#22C55E] hover:underline"
                   >
                     {explodeAmount > 0.5 ? 'Assemble' : 'Explode'}
                   </button>
@@ -324,37 +316,29 @@ export function SystemExperience() {
             )}
 
             {/* Selected Component Details */}
-            <div className="space-y-2 border-t border-[#262C28] pt-4">
-              <div className="font-mono text-[11px] text-[#22C55E]">{activeMeta.subtitle}</div>
-              <h3 className="text-lg font-semibold text-[#F5F5F5]">{activeMeta.label}</h3>
-              <p className="text-xs leading-relaxed text-[#A1A1AA]">{activeMeta.description}</p>
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-[#22C55E]">{activeMeta.subtitle}</div>
+              <h3 className="text-lg font-semibold tracking-tight text-[#F5F5F5]">
+                {activeMeta.label}
+              </h3>
+              <p className="text-sm leading-relaxed text-[#A1A1AA]">{activeMeta.description}</p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {activeMeta.concepts.map((concept) => (
-                <span
-                  key={concept}
-                  className="rounded border border-[#262C28] bg-[#080909] px-2 py-0.5 font-mono text-[10px] text-[#A1A1AA]"
-                >
-                  {concept}
-                </span>
-              ))}
-            </div>
+            <div className="text-xs text-[#71717A]">{activeMeta.concepts.join(' · ')}</div>
           </div>
 
-          <div className="mt-6 space-y-2 border-t border-[#262C28] pt-4">
-            <div className="font-mono text-[10px] text-[#71717A]">Related Challenges</div>
+          <div className="mt-6 divide-y divide-[#262C28] border-t border-[#262C28] pt-2">
             {activeMeta.links.map((link) => (
               <Link
                 key={link.to + link.label}
                 to={link.to}
-                className="flex items-center justify-between rounded border border-[#262C28] bg-[#181B19] px-3 py-2 text-xs font-medium text-[#F5F5F5] transition-colors hover:border-[#22C55E]"
+                className="group flex items-center justify-between py-2.5 text-xs font-medium text-[#F5F5F5] transition-colors hover:text-[#22C55E]"
               >
                 <span>
                   {link.label}
                   {link.isPreview ? ' (Preview)' : ''}
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#22C55E]" />
+                <ArrowRight className="h-3.5 w-3.5 text-[#71717A] group-hover:text-[#22C55E]" />
               </Link>
             ))}
           </div>

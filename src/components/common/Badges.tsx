@@ -2,27 +2,27 @@ import { CheckCircle2, Circle, Clock } from 'lucide-react'
 import type { ChallengeType, Difficulty, ProblemStatus } from '../../types/problem'
 
 export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
-  const styles: Record<Difficulty, string> = {
-    Easy: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
-    Medium: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
-    Hard: 'border-rose-500/30 bg-rose-500/10 text-rose-500',
+  const dotColor: Record<Difficulty, string> = {
+    Easy: 'bg-emerald-500',
+    Medium: 'bg-amber-500',
+    Hard: 'bg-rose-500',
+  }
+  const textColor: Record<Difficulty, string> = {
+    Easy: 'text-emerald-500',
+    Medium: 'text-amber-500',
+    Hard: 'text-rose-500',
   }
 
   return (
-    <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium ${styles[difficulty]}`}
-    >
-      {difficulty}
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${textColor[difficulty]}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${dotColor[difficulty]}`} />
+      <span>{difficulty}</span>
     </span>
   )
 }
 
 export function ChallengeTypeBadge({ type }: { type: ChallengeType }) {
-  return (
-    <span className="inline-flex items-center rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ka-text-muted)]">
-      {type}
-    </span>
-  )
+  return <span className="text-xs text-[var(--ka-text-muted)]">{type}</span>
 }
 
 export function StatusIndicator({ status }: { status: ProblemStatus }) {
@@ -49,8 +49,6 @@ export function StatusIndicator({ status }: { status: ProblemStatus }) {
 
 export function FutureBadge({ label = 'Planned' }: { label?: string }) {
   return (
-    <span className="inline-flex items-center rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--ka-text-muted)]">
-      {label}
-    </span>
+    <span className="text-[11px] font-medium text-[var(--ka-text-subtle)]">({label})</span>
   )
 }
