@@ -102,6 +102,12 @@ async function main() {
 
   process.on('SIGINT', () => void shutdown())
   process.on('SIGTERM', () => void shutdown())
+  process.on('unhandledRejection', (err) => {
+    app.log.error(
+      { err: err instanceof Error ? err.message : String(err) },
+      'Unhandled promise rejection in execution server',
+    )
+  })
 
   await app.listen({ host: config.host, port: config.port })
 }

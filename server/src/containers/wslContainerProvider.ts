@@ -487,7 +487,7 @@ export class WslContainerProvider implements ContainerProvider {
 
   async destroyContainer(containerId: string): Promise<void> {
     const root = this.sessionRoot(containerId)
-    await runWslCommand(this.distro, ['rm', '-rf', root], { timeoutMs: 10000 })
+    await runWslCommand(this.distro, ['rm', '-rf', root], { timeoutMs: 30000 })
     this.activeContainers.delete(containerId)
   }
 
@@ -495,7 +495,7 @@ export class WslContainerProvider implements ContainerProvider {
     const res = await runWslCommand(
       this.distro,
       ['bash', '-c', `ls -1 "${this.baseDir}" 2>/dev/null || true`],
-      { timeoutMs: 5000 },
+      { timeoutMs: 30000 },
     )
     const entries = res.stdout
       .split('\n')
