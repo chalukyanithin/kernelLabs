@@ -5,6 +5,7 @@ import { ThemeProvider } from './hooks/useTheme'
 import { HomePage } from './pages/HomePage'
 import { LabsPage } from './pages/LabsPage'
 import { LearnPage } from './pages/LearnPage'
+import { LessonPage } from './pages/LessonPage'
 import { ProblemsPage } from './pages/ProblemsPage'
 import { WorkspacePage } from './pages/WorkspacePage'
 
@@ -33,6 +34,7 @@ export function AppRoutes() {
         <Route path="/problems" element={<ProblemsPage />} />
         <Route path="/problems/:slug" element={<WorkspacePage />} />
         <Route path="/learn" element={<LearnPage />} />
+        <Route path="/learn/:moduleSlug/:lessonSlug" element={<LessonPage />} />
         <Route path="/labs" element={<LabsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

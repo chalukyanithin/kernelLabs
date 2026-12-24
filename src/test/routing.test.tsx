@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App'
@@ -35,10 +35,36 @@ describe('Application Routing', () => {
     expect(screen.getByText('Your First Kernel Module')).toBeInTheDocument()
   })
 
-  it('renders the Learning Paths page with structured tracks', () => {
+  it('renders the Learning Paths page with Mission Google syllabus and structured tracks', () => {
     renderAtRoute('/learn')
+    expect(screen.getByRole('heading', { name: 'Systems Engineering Curriculum' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Master Syllabus (12 Modules)' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Start Lesson 1: C Process Memory/i })).toHaveAttribute(
+      'href',
+      '/learn/c-low-level/c-process-memory',
+    )
     expect(screen.getByRole('heading', { name: 'Linux Fundamentals' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Kernel Development' })).toBeInTheDocument()
+  })
+
+  it('renders Lesson 1 (C Process Memory) and interactive Memory Playground', () => {
+    renderAtRoute('/learn/c-low-level/c-process-memory')
+    expect(
+      screen.getByRole('heading', { name: 'C Process Memory & Heap Lifecycle' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Visualize/i }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Memory Playground' })).toBeInTheDocument()
+    expect(screen.getByText(/No live heap allocation in this simplified model/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'malloc(4)' }))
+    expect(screen.getByText(/Allocated 4 bytes on the heap/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '*ptr = value' }))
+    expect(screen.getByText(/Stored 42 \(4 bytes, little-endian\)/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'free + NULL' }))
+    expect(screen.getByText(/Heap chunk freed and ptr reset to NULL/i)).toBeInTheDocument()
   })
 
   it('renders The Zombie Process workspace and simulation', () => {
