@@ -6,14 +6,6 @@ export type LessonSectionId =
   | 'debug'
   | 'interview'
 
-export interface RoadmapPhase {
-  phase: number
-  window: string
-  title: string
-  status: 'active' | 'upcoming'
-  focus: string
-}
-
 export interface SyllabusSubsection {
   title: string
   topics: string[]

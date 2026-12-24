@@ -35,7 +35,7 @@ describe('Application Routing', () => {
     expect(screen.getByText('Your First Kernel Module')).toBeInTheDocument()
   })
 
-  it('renders the Learning Paths page with Mission Google syllabus and structured tracks', () => {
+  it('renders the Learn page with Systems Engineering Curriculum and structured tracks', () => {
     renderAtRoute('/learn')
     expect(screen.getByRole('heading', { name: 'Systems Engineering Curriculum' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Master Syllabus (12 Modules)' })).toBeInTheDocument()

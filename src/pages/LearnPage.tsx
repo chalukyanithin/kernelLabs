@@ -5,17 +5,11 @@ import {
   ChevronRight,
   Clock,
   Layers,
-  Target,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DifficultyBadge, StatusIndicator } from '../components/common/Badges'
-import {
-  LESSON_SECTION_META,
-  ROADMAP_PHASES,
-  SYLLABUS_MODULES,
-  TARGET_ROLES,
-} from '../data/curriculum'
+import { LESSON_SECTION_META, SYLLABUS_MODULES } from '../data/curriculum'
 import { LEARNING_PATHS } from '../data/learningPaths'
 import { getProblemBySlug } from '../data/problems'
 import { useProblemProgress } from '../hooks/useProblemProgress'
@@ -26,21 +20,18 @@ export function LearnPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-12 px-4 py-8">
-      {/* Header + Mission Google 2028 */}
+      {/* Header */}
       <section className="space-y-6 border-b border-[var(--ka-border)] pb-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#22C55E]">
-              <Target className="h-3.5 w-3.5" />
-              <span>Mission Google 2028 · Dec 2026 – Jun 2028</span>
-            </div>
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
               Systems Engineering Curriculum
             </h1>
             <p className="text-xs leading-relaxed text-[var(--ka-text-muted)]">
-              Practical laboratory for mastering low-level systems engineering—one topic at a time.
-              Every topic follows six sections: Learn, Visualize, Explore, Practice, Debug, and
-              Interview.
+              A practical ground for low-level systems engineering—covering C, computer
+              architecture, operating systems, Linux kernel internals, device drivers, firmware, and
+              debugging. Every topic follows six sections: Learn, Visualize, Explore, Practice,
+              Debug, and Interview.
             </p>
           </div>
 
@@ -53,66 +44,18 @@ export function LearnPage() {
           </Link>
         </div>
 
-        {/* Target Roles + 6-Section Strip */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ka-text-subtle)]">
-              Target Roles
-            </div>
-            <ul className="space-y-1 text-xs text-[var(--ka-text-muted)]">
-              {TARGET_ROLES.map((role) => (
-                <li key={role} className="flex items-center gap-2">
-                  <span className="h-1 w-1 rounded-full bg-[#22C55E]" />
-                  <span>{role}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ka-text-subtle)]">
-              Six-Section Lesson Architecture
-            </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
-              {LESSON_SECTION_META.map((sec) => (
-                <div key={sec.id} className="text-xs">
-                  <span className="font-mono font-medium text-[var(--ka-text)]">{sec.label}</span>
-                  <span className="block text-[11px] text-[var(--ka-text-subtle)]">
-                    {sec.purpose}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* 6-Phase Preparation Roadmap */}
-        <div className="space-y-2.5">
+        {/* 6-Section Architecture Strip */}
+        <div className="space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ka-text-subtle)]">
-            Preparation Roadmap
+            Six-Section Lesson Architecture
           </div>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            {ROADMAP_PHASES.map((phase) => (
-              <div
-                key={phase.phase}
-                className={`rounded border p-3 ${
-                  phase.status === 'active'
-                    ? 'border-[#22C55E]/50 bg-[#22C55E]/5'
-                    : 'border-[var(--ka-border)] bg-[var(--ka-surface)]'
-                }`}
-              >
-                <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="text-[var(--ka-text-subtle)]">{phase.window}</span>
-                  {phase.status === 'active' && (
-                    <span className="text-[#4ADE80]">ACTIVE</span>
-                  )}
-                </div>
-                <div className="mt-1 text-xs font-semibold text-[var(--ka-text)]">
-                  {phase.title}
-                </div>
-                <p className="mt-1 text-[11px] leading-snug text-[var(--ka-text-muted)]">
-                  {phase.focus}
-                </p>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {LESSON_SECTION_META.map((sec) => (
+              <div key={sec.id} className="text-xs">
+                <span className="font-mono font-medium text-[var(--ka-text)]">{sec.label}</span>
+                <span className="block text-[11px] text-[var(--ka-text-subtle)]">
+                  {sec.purpose}
+                </span>
               </div>
             ))}
           </div>

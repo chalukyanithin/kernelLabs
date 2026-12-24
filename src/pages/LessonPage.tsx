@@ -83,7 +83,7 @@ export function LessonPage() {
             className="inline-flex items-center gap-1 hover:text-[var(--ka-text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Mission Google Syllabus
+            Curriculum
           </Link>
           <span>/</span>
           <span>
