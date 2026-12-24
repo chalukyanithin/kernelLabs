@@ -4,68 +4,125 @@ export const C_PROCESS_MEMORY_LESSON: LessonContent = {
   slug: 'c-process-memory',
   moduleSlug: 'c-low-level',
   number: 1,
-  title: 'C Process Memory & Heap Lifecycle',
-  subtitle:
-    'Understand virtual address spaces, stack vs. heap lifetimes, malloc/free mechanics, and why NULL-resetting prevents dangling-pointer bugs.',
+  title: 'C Programming — Memory Fundamentals',
+  subtitle: 'Objective: Understand how C interacts with memory, the operating system and the CPU.',
   estimatedMinutes: 30,
   learn: {
     motivation:
-      'In systems and kernel code, memory is never "garbage collected." Every byte belongs to a specific region of the process virtual address space with strict lifetime and ownership rules. Confusing stack frames with heap allocations—or dereferencing freed/NULL pointers—causes silent corruption, security vulnerabilities (Use-After-Free), and SIGSEGV crashes.',
+      'Before learning pointers, memory allocators or kernel memory management, we need to understand what memory actually represents.',
     sections: [
       {
-        heading: '1. Virtual Address Space of a Linux C Process',
+        heading: '1. How does the CPU see memory?',
         body: [
-          'When Linux execs a C binary, the kernel constructs a private virtual address space (tracked by mm_struct and vm_area_struct regions). From low to high virtual addresses, a typical x86-64 ELF process contains:',
-          '• .text (RX): executable machine instructions.\n• .rodata / .data / .bss (R / RW): string literals, initialized globals, and zero-initialized globals.\n• Heap (RW, grows upward): managed in user space by glibc ptmalloc2 (or jemalloc/tcmalloc), backed by brk()/sbrk() for small increments and anonymous mmap() for large allocations.\n• Memory-mapped region: shared libraries (.so) and mmap() buffers.\n• Stack (RW, grows downward): automatic local variables, saved return addresses, and frame state.',
+          'Consider RAM as a large collection of addressable bytes. Each byte has an address and can store eight bits of information.',
+          'Memory itself does not understand whether the stored data represents an integer, a character, a pointer, a floating-point number, or a machine instruction.',
+          'It stores bits. The program and its instructions determine how those bits are interpreted.',
         ],
+        diagramId: 'memory-explorer',
       },
       {
-        heading: '2. Stack vs. Heap Lifetime',
+        heading: '2. What happens when you declare a variable?',
+        code: `int x = 10;`,
         body: [
-          'A stack variable exists only while its enclosing function frame is active. Returning a pointer to a local stack array creates an instant dangling pointer because the stack pointer (RSP) rewinds on ret.',
-          'Heap memory allocated via malloc(size) lives until explicitly passed to free(ptr) (or process exit). Notice the split: the pointer variable int *ptr itself usually lives on the stack (8 bytes on x86-64), while the target 4-byte integer lives on the heap.',
+          'Assume a typical Linux machine where int occupies four bytes and the variable is stored in memory.',
+          'The compiler knows that: the variable is named x, its type is int, it requires four bytes of storage, and its initial value is 10.',
+          'However, an important distinction is that the compiler can also keep x in a CPU register or optimize it away entirely when permitted.',
         ],
-        code: `int *ptr = NULL;          // ptr lives on the stack (8 bytes, value = 0x0)
-ptr = malloc(sizeof(int)); // heap chunk allocated; ptr holds its virtual address
-if (ptr == NULL) return -1;
-*ptr = 42;                 // writes 4 bytes (little-endian: 2a 00 00 00) to heap
-free(ptr);                 // returns chunk to allocator; ptr STILL holds old address!
-ptr = NULL;                // clears the stale address so accidental dereference fails fast`,
+        diagramId: 'little-endian-int',
+        callout: 'Declaring a variable does not necessarily mean allocating RAM.',
       },
       {
-        heading: '3. Why free(ptr); ptr = NULL; Matters',
+        heading: '3. Why do data types exist?',
+        code: `char a = 10;\nint b = 10;\nlong c = 10;`,
         body: [
-          'Calling free(ptr) does NOT zero out the pointer variable in the caller—C passes ptr by value. After free(ptr), ptr still contains the heap address, making it a dangling pointer. Any subsequent read/write (*ptr) is Undefined Behavior (Use-After-Free), and another free(ptr) is a double-free.',
-          'Setting ptr = NULL immediately after free() turns silent heap corruption into a deterministic crash (dereferencing 0x0 triggers SIGSEGV) and makes a duplicate free(NULL) a guaranteed no-op per the C standard.',
+          'On a typical 64-bit Linux system using the LP64 data model, each type determines storage size, alignment, bit interpretation, value range, and pointer arithmetic behaviour.',
+        ],
+        table: {
+          headers: ['Data type', 'Size'],
+          rows: [
+            ['char', '1 byte'],
+            ['short', '2 bytes'],
+            ['int', '4 bytes'],
+            ['long', '8 bytes'],
+            ['long long', '8 bytes'],
+            ['float', '4 bytes'],
+            ['double', '8 bytes'],
+            ['Pointer', '8 bytes'],
+          ],
+        },
+        diagramId: 'data-types-bytes',
+      },
+      {
+        heading: '4. Introduction to pointers',
+        code: `int x = 10;\nint *p = &x;`,
+        body: [
+          'A pointer is a variable that can hold an address. Notice that x and p are two different variables occupying separate storage.',
+        ],
+        diagramId: 'pointer-experiment',
+        table: {
+          headers: ['Expression', 'Meaning'],
+          rows: [
+            ['x', 'Value stored in x'],
+            ['&x', 'Address of x'],
+            ['p', 'Address stored inside p'],
+            ['*p', 'Object at the address stored in p'],
+            ['&p', 'Address of the pointer variable itself'],
+          ],
+        },
+      },
+      {
+        heading: '5. Your first practical experiment',
+        code: `#include <stdio.h>
+
+int main(void)
+{
+    int x = 10;
+    int *p = &x;
+
+    printf("x  = %d\\n", x);
+    printf("&x = %p\\n", (void *)&x);
+    printf("p  = %p\\n", (void *)p);
+    printf("*p = %d\\n", *p);
+    printf("&p = %p\\n", (void *)&p);
+
+    *p = 50;
+
+    printf("New x = %d\\n", x);
+
+    return 0;
+}`,
+        body: [
+          'Compile and run with: gcc -g -O0 memory.c -o memory && ./memory',
+          'Run it multiple times. Observe whether the memory addresses change. We will explore why when we reach ASLR and virtual memory.',
         ],
       },
     ],
     takeaways: [
-      'A pointer variable and the memory it points to have independent lifetimes.',
-      'Always check malloc() return values for NULL before dereferencing.',
-      'free(ptr) returns ownership to the allocator; it does not invalidate the pointer variable.',
-      'Resetting ptr = NULL after free() prevents Use-After-Free and double-free bugs on that handle.',
+      'RAM is a flat array of addressable bytes; types tell the CPU how to interpret those bits.',
+      'Declaring a variable does not guarantee RAM allocation (the compiler may use a CPU register).',
+      'A pointer is a regular variable whose stored value is a memory address.',
+      'x, &x, p, *p, and &p each refer to a distinct piece of information.',
     ],
   },
   visualize: {
-    title: 'Memory Playground',
+    title: 'Heap & Pointer Playground',
     description:
-      'Step through allocating a 4-byte integer on the heap, storing a value through the stack pointer, and comparing safe free + NULL against leaving a dangling pointer.',
+      'Step through allocating a 4-byte integer on the heap with malloc(4), storing a value through *ptr, and comparing safe free + NULL against leaving a dangling pointer.',
     componentId: 'memory-playground',
   },
   explore: {
     summary:
-      'How user-space malloc() connects to Linux kernel virtual memory management (brk, mmap, and mm_struct).',
+      'How user-space variables and malloc() connect to Linux virtual memory (mm_struct) and glibc chunks.',
     references: [
       {
-        title: 'glibc ptmalloc2 — malloc_chunk header & free()',
+        title: 'glibc ptmalloc2 — malloc_chunk header',
         sourcePath: 'glibc: malloc/malloc.c',
         explanation:
-          'glibc prefixes each heap allocation with a size/flags header (8–16 bytes) and aligns user pointers to 16 bytes on x86-64. Small freed chunks enter thread-local tcache or fastbins rather than immediately returning to the kernel.',
+          'glibc prefixes each heap allocation with size and flag metadata and keeps freed chunks in thread-local caches before returning memory to the OS.',
         snippet: `struct malloc_chunk {
   INTERNAL_SIZE_T mchunk_prev_size;
-  INTERNAL_SIZE_T mchunk_size;      /* Size in bytes, including overhead + flags (P/M/A) */
-  struct malloc_chunk *fd;          /* Only used when chunk is FREE */
+  INTERNAL_SIZE_T mchunk_size;
+  struct malloc_chunk *fd;
   struct malloc_chunk *bk;
 };`,
       },
@@ -73,53 +130,82 @@ ptr = NULL;                // clears the stale address so accidental dereference
         title: 'Linux Kernel — Process Address Space (mm_struct)',
         sourcePath: 'linux: include/linux/mm_types.h',
         explanation:
-          'The kernel tracks the process heap bounds (start_brk, brk) and stack base (start_stack) inside mm_struct. Calling malloc(4) usually reuses user-space tcache/arena memory without a syscall, whereas growing the heap issues brk(2) or mmap(2).',
+          'The kernel tracks code, data, heap (start_brk, brk), and stack (start_stack) boundaries inside mm_struct.',
         snippet: `struct mm_struct {
   unsigned long start_code, end_code, start_data, end_data;
   unsigned long start_brk, brk, start_stack;
-  ...
 };`,
       },
     ],
   },
   practice: {
-    experiments: [
-      {
-        title: 'Experiment 1: Inspect Stack vs. Heap Addresses in /proc/self/maps',
-        objective:
-          'Print the virtual addresses of a global, a stack local, and a malloc(4) pointer, then compare them against /proc/self/maps.',
-        code: `#include <stdio.h>
-#include <stdlib.h>
+    practiceProblem: {
+      id: 'L1-P1',
+      title: 'Swap Two Integers Using Pointers',
+      difficulty: 'Easy',
+      statement:
+        'Write a C function `swap_ints(int *a, int *b)` that swaps the values of two integers in memory without returning anything.\n\nIf either pointer is NULL, the function must return safely without dereferencing.',
+      examples: [
+        {
+          input: 'a = 10, b = 25',
+          output: 'a = 25, b = 10',
+          explanation: 'Passing &a and &b lets swap_ints modify the caller variables directly.',
+        },
+        {
+          input: 'a = 10, b = NULL',
+          output: 'a = 10 (no crash)',
+          explanation: 'NULL guard prevents a segmentation fault.',
+        },
+      ],
+      constraints: [
+        'Do not allocate heap memory.',
+        'Guard against NULL pointers before dereferencing.',
+        'Must compile cleanly with gcc -Wall -Wextra -Werror.',
+      ],
+      starterCode: `#include <stdio.h>
 
-int global_var = 10;
+void swap_ints(int *a, int *b) {
+    // TODO: guard NULL pointers and swap *a and *b
+}
 
 int main(void) {
-    int stack_var = 20;
-    int *heap_ptr = malloc(sizeof(int));
-    if (!heap_ptr) return 1;
-    *heap_ptr = 30;
-
-    printf("global : %p\\n", (void *)&global_var);
-    printf("heap   : %p\\n", (void *)heap_ptr);
-    printf("stack  : %p\\n", (void *)&stack_var);
-
-    free(heap_ptr);
-    heap_ptr = NULL;
+    int x = 10, y = 25;
+    swap_ints(&x, &y);
+    printf("x=%d y=%d\\n", x, y);
     return 0;
 }`,
-        expectedObservation:
-          'With ASLR enabled, addresses change each run, but relative ordering remains: global (.data) < heap < mmap libs < stack.',
-      },
+      hints: [
+        'Check `if (!a || !b) return;` at the top of `swap_ints`.',
+        'Use a temporary `int tmp = *a;` so you do not overwrite `*a` before reading it.',
+      ],
+      solutionCode: `#include <stdio.h>
+
+void swap_ints(int *a, int *b) {
+    if (!a || !b) return;
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+int main(void) {
+    int x = 10, y = 25;
+    swap_ints(&x, &y);
+    printf("x=%d y=%d\\n", x, y);
+    return 0;
+}`,
+      compileCommand: 'gcc -Wall -Wextra -Werror -O0 solution.c -o solution && ./solution',
+    },
+    experiments: [
       {
-        title: 'Experiment 2: Catch Use-After-Free with AddressSanitizer',
+        title: 'Experiment: Inspect Addresses Across Runs (ASLR)',
         objective:
-          'Compile with -fsanitize=address -g and observe how ASan detects reading a freed 4-byte allocation.',
-        code: `gcc -Wall -Wextra -g -fsanitize=address exp.c -o exp && ./exp`,
+          'Compile with -g -O0 and run multiple times to observe how stack addresses change across invocations.',
+        code: `gcc -g -O0 memory.c -o memory && ./memory && ./memory`,
         expectedObservation:
-          'ASan aborts immediately with "ERROR: AddressSanitizer: heap-use-after-free" and prints both the freeing stack trace and the allocation stack trace.',
+          'x and p keep the same relative offset, while the base stack address randomizes on each run due to ASLR.',
       },
     ],
-    relatedProblemSlugs: ['fix-the-memory-leak', 'understanding-page-faults'],
+    relatedProblemSlugs: ['your-first-system-call', 'fix-the-memory-leak'],
   },
   debug: {
     scenarios: [
@@ -127,64 +213,75 @@ int main(void) {
         id: 'dbg-uaf-1',
         title: 'Scenario 1: Returning a Pointer to a Stack Local',
         symptom:
-          'Function returns an int * that appears valid in one printf(), then turns into garbage after the next function call.',
+          'A function returns int * that prints cleanly once, then becomes garbage after the next call.',
         buggyCode: `int *make_counter(void) {
     int count = 1;
-    return &count; // Stack frame is popped on return!
+    return &count;
 }`,
         rootCause:
-          'count lives on make_counter()\'s stack frame. Once make_counter() returns, subsequent function calls overwrite that stack slot.',
-        fix: 'Allocate on the heap (int *count = malloc(sizeof *count)) and document caller free() ownership, or pass an out-parameter from the caller.',
+          'count lives on make_counter()\'s stack frame, which is reclaimed as soon as the function returns.',
+        fix: 'Return by value, pass an int *out parameter from the caller, or allocate on the heap with clear free() ownership.',
       },
       {
         id: 'dbg-uaf-2',
-        title: 'Scenario 2: Double-Free on Error Path',
-        symptom:
-          'Under low-memory or error cleanup, glibc aborts with: "free(): double free detected in tcache 2".',
+        title: 'Scenario 2: Double-Free After Error Cleanup',
+        symptom: 'Program aborts with: free(): double free detected in tcache 2.',
         buggyCode: `void cleanup(int *buf, int retry) {
     free(buf);
     if (retry) {
-        /* ... */
-        free(buf); // buf was never set to NULL!
+        free(buf);
     }
 }`,
         rootCause:
-          'buf remained non-NULL after the first free(buf), so the second free(buf) corrupted/triggered tcache double-free detection.',
-        fix: 'Set buf = NULL immediately after free(buf) (or pass int **buf so cleanup can null the caller handle).',
+          'free(buf) does not set buf to NULL, so the second free(buf) frees the same chunk twice.',
+        fix: 'Set buf = NULL immediately after free(buf). free(NULL) is a safe no-op.',
       },
     ],
   },
   interview: {
+    assessment: {
+      level: 'Question 1 · Fundamentals',
+      code: `int x = 10;
+int y = 20;
+
+int *p = &x;
+int *q = p;
+
+*q = 50;
+p = &y;
+*p = 100;`,
+      prompt:
+        'Without executing the program, what are the final values of x, y, *p, and *q? More importantly, explain why changing p to point to y does not change q.',
+      expectedValues: {
+        x: 50,
+        y: 100,
+        derefP: 100,
+        derefQ: 50,
+      },
+      explanation:
+        'q = p copies the address stored in p (&x) into q as an independent pointer variable. *q = 50 writes 50 into x. Reassigning p = &y only updates p\'s own stored address; q still holds &x, so *q remains 50 while *p = 100 writes 100 into y.',
+    },
     questions: [
       {
         id: 'iq-1',
         level: 'Foundational',
-        question: 'Does calling free(ptr) change the value stored in ptr? Why or why not?',
+        question: 'Why does declaring int x = 10; not guarantee that 4 bytes are allocated in RAM?',
         answer:
-          'No. C passes arguments by value, so free(ptr) only receives a copy of the address. The caller\'s pointer variable still holds the freed address until explicitly overwritten (e.g. ptr = NULL).',
+          'The compiler is free to keep x in a CPU register or constant-fold it away completely if its address (&x) is never taken and observable behaviour is preserved.',
       },
       {
         id: 'iq-2',
         level: 'Systems',
-        question:
-          'Why does malloc(4) not necessarily issue a system call every time, and when does glibc actually call brk() or mmap()?',
+        question: 'Does free(ptr) modify ptr? Why or why not?',
         answer:
-          'glibc ptmalloc2 caches freed chunks in per-thread tcache and arena bins. malloc(4) is satisfied in user space if a suitable chunk exists; only when the arena lacks space does it extend the heap with brk()/sbrk(), or use mmap() directly for allocations above MMAP_THRESHOLD (typically 128 KB, dynamically tuned).',
-      },
-      {
-        id: 'iq-3',
-        level: 'Kernel / Debug',
-        question:
-          'Why can a Use-After-Free bug pass unit tests without crashing, yet fail intermittently in production?',
-        answer:
-          'Freed heap memory is rarely unmapped from the process page tables immediately—it stays mapped RW in the allocator freelist. Reading or writing through the dangling pointer silently succeeds at the MMU level until another allocation reuses that chunk and overwrites it (or ASan/KASAN poisons the shadow memory).',
+          'No. C passes arguments by value, so free(ptr) only receives a copy of the address. Reset ptr = NULL in the caller to avoid dangling pointers.',
       },
     ],
     masteryChecklist: [
-      'I can draw the virtual address space layout (.text, .data/.bss, heap, mmap, stack).',
-      'I understand the difference between the pointer variable (stack) and the pointee (heap).',
-      'I always check malloc() for NULL and reset freed pointers to NULL.',
-      'I can explain Use-After-Free and reproduce/catch it using AddressSanitizer.',
+      'I understand that RAM stores raw bits and data types define size and interpretation.',
+      'I know the difference between x, &x, p, *p, and &p.',
+      'I can explain why p = &y does not change q after int *q = p.',
+      'I completed the Swap Two Integers practice problem with NULL guards.',
     ],
   },
 }

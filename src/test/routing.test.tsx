@@ -47,11 +47,16 @@ describe('Application Routing', () => {
     expect(screen.getByRole('heading', { name: 'Kernel Development' })).toBeInTheDocument()
   })
 
-  it('renders Lesson 1 (C Process Memory) and interactive Memory Playground', () => {
+  it('renders Lesson 1 (Memory Fundamentals), diagrams, practice problem, and Memory Playground', () => {
     renderAtRoute('/learn/c-low-level/c-process-memory')
     expect(
-      screen.getByRole('heading', { name: 'C Process Memory & Heap Lifecycle' }),
+      screen.getByRole('heading', { name: 'C Programming — Memory Fundamentals' }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Memory Explorer')).toBeInTheDocument()
+    expect(screen.getByText(/Binary representation at/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Practice/i }))
+    expect(screen.getByText('Swap Two Integers Using Pointers')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: /Visualize/i }))
     expect(screen.getByRole('heading', { level: 3, name: 'Memory Playground' })).toBeInTheDocument()

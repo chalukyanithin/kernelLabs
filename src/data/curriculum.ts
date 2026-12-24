@@ -50,8 +50,8 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
       {
         slug: 'c-process-memory',
         number: 1,
-        title: 'C Process Memory & Heap Lifecycle',
-        subtitle: 'Stack pointers, heap allocation with malloc/free, NULL safety, and dangling pointers.',
+        title: 'C Programming — Memory Fundamentals',
+        subtitle: 'Understand how C interacts with memory, the operating system, and the CPU.',
         estimatedMinutes: 30,
         status: 'available',
       },

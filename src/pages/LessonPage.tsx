@@ -11,11 +11,18 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { LessonPracticeProblem } from '../components/lessons/LessonPracticeProblem'
+import {
+  DataTypesByteDiagram,
+  LittleEndianIntDiagram,
+  MemoryExplorerDiagram,
+  PointerExperimentDiagram,
+} from '../components/visualizations/MemoryFundamentalsDiagrams'
 import { MemoryPlayground } from '../components/visualizations/MemoryPlayground'
 import { getModuleBySlug, LESSON_SECTION_META } from '../data/curriculum'
 import { getLessonBySlug } from '../data/lessons'
 import { getProblemBySlug } from '../data/problems'
-import type { LessonSectionId } from '../types/curriculum'
+import type { LessonDiagramId, LessonSectionId } from '../types/curriculum'
 
 const SECTION_ICONS: Record<LessonSectionId, typeof BookOpen> = {
   learn: BookOpen,
@@ -26,6 +33,19 @@ const SECTION_ICONS: Record<LessonSectionId, typeof BookOpen> = {
   interview: HelpCircle,
 }
 
+function renderDiagram(diagramId: LessonDiagramId) {
+  switch (diagramId) {
+    case 'memory-explorer':
+      return <MemoryExplorerDiagram />
+    case 'little-endian-int':
+      return <LittleEndianIntDiagram />
+    case 'data-types-bytes':
+      return <DataTypesByteDiagram />
+    case 'pointer-experiment':
+      return <PointerExperimentDiagram />
+  }
+}
+
 export function LessonPage() {
   const { moduleSlug, lessonSlug } = useParams()
   const lesson = lessonSlug ? getLessonBySlug(lessonSlug) : undefined
@@ -34,6 +54,13 @@ export function LessonPage() {
   const [activeSection, setActiveSection] = useState<LessonSectionId>('learn')
   const [revealedDebug, setRevealedDebug] = useState<Record<string, boolean>>({})
   const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({})
+  const [ansX, setAnsX] = useState('')
+  const [ansY, setAnsY] = useState('')
+  const [ansP, setAnsP] = useState('')
+  const [ansQ, setAnsQ] = useState('')
+  const [ansReason, setAnsReason] = useState('')
+  const [evalResult, setEvalResult] = useState<{ ok: boolean; feedback: string } | null>(null)
+
   const [checkedMastery, setCheckedMastery] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem(`kl_lesson_mastery_${lessonSlug ?? ''}`)
@@ -45,7 +72,7 @@ export function LessonPage() {
 
   if (!lesson || !mod) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center space-y-3">
+      <div className="mx-auto max-w-2xl space-y-3 px-4 py-16 text-center">
         <h1 className="font-mono text-lg font-semibold text-[var(--ka-text)]">Lesson Not Found</h1>
         <p className="text-xs text-[var(--ka-text-muted)]">
           This lesson is not yet published in the KernelLabs curriculum.
@@ -73,15 +100,43 @@ export function LessonPage() {
     })
   }
 
+  const handleEvaluateAssessment = () => {
+    const assessment = lesson.interview.assessment
+    if (!assessment) return
+    const x = Number.parseInt(ansX, 10)
+    const y = Number.parseInt(ansY, 10)
+    const p = Number.parseInt(ansP, 10)
+    const q = Number.parseInt(ansQ, 10)
+    const exp = assessment.expectedValues
+
+    if ([x, y, p, q].some(Number.isNaN)) {
+      setEvalResult({
+        ok: false,
+        feedback: 'Enter integer values for all four fields (x, y, *p, *q).',
+      })
+      return
+    }
+
+    const allMatch = x === exp.x && y === exp.y && p === exp.derefP && q === exp.derefQ
+    if (allMatch) {
+      setEvalResult({
+        ok: true,
+        feedback: `Correct (x=${exp.x}, y=${exp.y}, *p=${exp.derefP}, *q=${exp.derefQ}). ${assessment.explanation}`,
+      })
+    } else {
+      setEvalResult({
+        ok: false,
+        feedback: `Not quite. Expected x=${exp.x}, y=${exp.y}, *p=${exp.derefP}, *q=${exp.derefQ}. ${assessment.explanation}`,
+      })
+    }
+  }
+
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 px-4 py-8">
       {/* Header */}
       <div className="space-y-3 border-b border-[var(--ka-border)] pb-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ka-text-muted)]">
-          <Link
-            to="/learn"
-            className="inline-flex items-center gap-1 hover:text-[var(--ka-text)]"
-          >
+          <Link to="/learn" className="inline-flex items-center gap-1 hover:text-[var(--ka-text)]">
             <ArrowLeft className="h-3.5 w-3.5" />
             Curriculum
           </Link>
@@ -136,17 +191,21 @@ export function LessonPage() {
 
       {/* Section 1: Learn */}
       {activeSection === 'learn' && (
-        <div className="space-y-6">
-          <div className="rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4">
-            <h2 className="text-sm font-semibold text-[var(--ka-text)]">Why This Matters</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ka-text-muted)]">
-              {lesson.learn.motivation}
-            </p>
-          </div>
+        <div className="space-y-8">
+          <p className="text-sm leading-relaxed text-[var(--ka-text-muted)]">
+            {lesson.learn.motivation}
+          </p>
 
           {lesson.learn.sections.map((sec) => (
-            <section key={sec.heading} className="space-y-2.5">
+            <section key={sec.heading} className="space-y-3 border-t border-[var(--ka-border)] pt-6">
               <h2 className="text-base font-semibold text-[var(--ka-text)]">{sec.heading}</h2>
+
+              {sec.code && (
+                <pre className="overflow-x-auto rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--ka-text)]">
+                  <code>{sec.code}</code>
+                </pre>
+              )}
+
               {sec.body.map((para, i) => (
                 <p
                   key={i}
@@ -155,11 +214,38 @@ export function LessonPage() {
                   {para}
                 </p>
               ))}
-              {sec.code && (
-                <pre className="overflow-x-auto rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--ka-text)]">
-                  <code>{sec.code}</code>
-                </pre>
+
+              {sec.callout && (
+                <div className="border-l-2 border-[#22C55E] pl-3 text-xs font-semibold text-[var(--ka-text)]">
+                  {sec.callout}
+                </div>
               )}
+
+              {sec.table && (
+                <div className="overflow-x-auto rounded border border-[var(--ka-border)]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[var(--ka-border)] bg-[var(--ka-surface)] text-[var(--ka-text-subtle)]">
+                      <tr>
+                        {sec.table.headers.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--ka-border)] bg-[var(--ka-bg)]">
+                      {sec.table.rows.map((row, rIdx) => (
+                        <tr key={rIdx}>
+                          <td className="px-3 py-1.5 font-mono text-[#4ADE80]">{row[0]}</td>
+                          <td className="px-3 py-1.5 text-[var(--ka-text-muted)]">{row[1]}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {sec.diagramId && renderDiagram(sec.diagramId)}
             </section>
           ))}
 
@@ -218,7 +304,9 @@ export function LessonPage() {
 
       {/* Section 4: Practice */}
       {activeSection === 'practice' && (
-        <div className="space-y-5">
+        <div className="space-y-6">
+          <LessonPracticeProblem problem={lesson.practice.practiceProblem} />
+
           {lesson.practice.experiments.map((exp) => (
             <div
               key={exp.title}
@@ -239,7 +327,7 @@ export function LessonPage() {
           {lesson.practice.relatedProblemSlugs.length > 0 && (
             <div className="space-y-2 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4">
               <h3 className="text-xs font-semibold text-[var(--ka-text)]">
-                Related KernelLabs Challenges
+                Related KernelLabs Workspace Challenges
               </h3>
               <div className="divide-y divide-[var(--ka-border)]">
                 {lesson.practice.relatedProblemSlugs.map((slug) => {
@@ -318,9 +406,83 @@ export function LessonPage() {
       {/* Section 6: Interview */}
       {activeSection === 'interview' && (
         <div className="space-y-6">
+          {lesson.interview.assessment && (
+            <div className="space-y-4 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[var(--ka-text)]">
+                  Interview Assessment
+                </h2>
+                <span className="font-mono text-[11px] text-[#4ADE80]">
+                  {lesson.interview.assessment.level}
+                </span>
+              </div>
+
+              <pre className="overflow-x-auto rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3 font-mono text-xs leading-relaxed text-[var(--ka-text)]">
+                <code>{lesson.interview.assessment.code}</code>
+              </pre>
+
+              <p className="text-xs leading-relaxed text-[var(--ka-text-muted)]">
+                {lesson.interview.assessment.prompt}
+              </p>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  { label: 'x', val: ansX, set: setAnsX },
+                  { label: 'y', val: ansY, set: setAnsY },
+                  { label: '*p', val: ansP, set: setAnsP },
+                  { label: '*q', val: ansQ, set: setAnsQ },
+                ].map((f) => (
+                  <label key={f.label} className="space-y-1">
+                    <span className="block font-mono text-xs text-[var(--ka-text-muted)]">
+                      {f.label}
+                    </span>
+                    <input
+                      type="number"
+                      value={f.val}
+                      onChange={(e) => f.set(e.target.value)}
+                      className="h-8 w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 font-mono text-xs text-[var(--ka-text)] focus:border-[#22C55E] focus:outline-none"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs text-[var(--ka-text-muted)]">
+                  Why does changing p to &amp;y not change q? (Optional notes)
+                </span>
+                <textarea
+                  rows={2}
+                  value={ansReason}
+                  onChange={(e) => setAnsReason(e.target.value)}
+                  className="w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-2.5 text-xs text-[var(--ka-text)] focus:border-[#22C55E] focus:outline-none"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={handleEvaluateAssessment}
+                className="rounded border border-[#22C55E]/60 bg-[#22C55E]/10 px-3 py-1.5 text-xs font-medium text-[#4ADE80] hover:bg-[#22C55E]/20"
+              >
+                Evaluate my answer
+              </button>
+
+              {evalResult && (
+                <div
+                  className={`rounded border p-3 text-xs leading-relaxed ${
+                    evalResult.ok
+                      ? 'border-[#22C55E]/40 bg-[#22C55E]/10 text-[#4ADE80]'
+                      : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                  }`}
+                >
+                  {evalResult.feedback}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="space-y-3">
             <h2 className="text-base font-semibold text-[var(--ka-text)]">
-              Interview Questions
+              Concept Check Questions
             </h2>
             {lesson.interview.questions.map((q) => {
               const open = Boolean(revealedAnswers[q.id])
@@ -352,7 +514,7 @@ export function LessonPage() {
             })}
           </div>
 
-          <div className="rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4 space-y-2.5">
+          <div className="space-y-2.5 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4">
             <h3 className="text-sm font-semibold text-[var(--ka-text)]">Mastery Checklist</h3>
             <div className="space-y-2">
               {lesson.interview.masteryChecklist.map((item) => (

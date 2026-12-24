@@ -1,3 +1,5 @@
+import type { PracticeProblemSpec } from '../components/lessons/LessonPracticeProblem'
+
 export type LessonSectionId =
   | 'learn'
   | 'visualize'
@@ -5,6 +7,12 @@ export type LessonSectionId =
   | 'practice'
   | 'debug'
   | 'interview'
+
+export type LessonDiagramId =
+  | 'memory-explorer'
+  | 'little-endian-int'
+  | 'data-types-bytes'
+  | 'pointer-experiment'
 
 export interface SyllabusSubsection {
   title: string
@@ -49,6 +57,19 @@ export interface LessonDebugScenario {
   fix: string
 }
 
+export interface LessonAssessment {
+  level: string
+  code: string
+  prompt: string
+  expectedValues: {
+    x: number
+    y: number
+    derefP: number
+    derefQ: number
+  }
+  explanation: string
+}
+
 export interface LessonContent {
   slug: string
   moduleSlug: string
@@ -62,6 +83,12 @@ export interface LessonContent {
       heading: string
       body: string[]
       code?: string
+      diagramId?: LessonDiagramId
+      table?: {
+        headers: string[]
+        rows: string[][]
+      }
+      callout?: string
     }>
     takeaways: string[]
   }
@@ -80,6 +107,7 @@ export interface LessonContent {
     }>
   }
   practice: {
+    practiceProblem: PracticeProblemSpec
     experiments: Array<{
       title: string
       objective: string
@@ -92,6 +120,7 @@ export interface LessonContent {
     scenarios: LessonDebugScenario[]
   }
   interview: {
+    assessment?: LessonAssessment
     questions: LessonInterviewQuestion[]
     masteryChecklist: string[]
   }
