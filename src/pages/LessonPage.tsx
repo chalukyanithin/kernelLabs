@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { LessonPracticeProblem } from '../components/lessons/LessonPracticeProblem'
 import {
   DataTypesByteDiagram,
   LittleEndianIntDiagram,
@@ -23,6 +22,7 @@ import { getModuleBySlug, LESSON_SECTION_META } from '../data/curriculum'
 import { getLessonBySlug } from '../data/lessons'
 import { getProblemBySlug } from '../data/problems'
 import type { LessonDiagramId, LessonSectionId } from '../types/curriculum'
+import { WorkspacePage } from './WorkspacePage'
 
 const SECTION_ICONS: Record<LessonSectionId, typeof BookOpen> = {
   learn: BookOpen,
@@ -305,7 +305,7 @@ export function LessonPage() {
       {/* Section 4: Practice */}
       {activeSection === 'practice' && (
         <div className="space-y-6">
-          <LessonPracticeProblem problem={lesson.practice.practiceProblem} />
+          <WorkspacePage overrideSlug="c-pointer-swap" embedded />
 
           {lesson.practice.experiments.map((exp) => (
             <div

@@ -56,7 +56,9 @@ describe('Application Routing', () => {
     expect(screen.getByText(/Binary representation at/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: /Practice/i }))
-    expect(screen.getByText('Swap Two Integers Using Pointers')).toBeInTheDocument()
+    expect(screen.getAllByText(/Swap Two Integers Using Pointers/i).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: /Run/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Submit/i })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: /Visualize/i }))
     expect(screen.getByRole('heading', { level: 3, name: 'Memory Playground' })).toBeInTheDocument()

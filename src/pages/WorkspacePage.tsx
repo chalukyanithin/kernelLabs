@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CodeEditorPane } from '../components/editor/CodeEditorPane'
+import { getLessonProblemBySlug } from '../data/lessonProblems'
 import { getProblemBySlug, PROBLEMS } from '../data/problems'
 import { BottomDiagnosticsPane } from '../features/workspace/BottomDiagnosticsPane'
 import { ProblemDescriptionPane } from '../features/workspace/ProblemDescriptionPane'
@@ -30,9 +31,16 @@ function generateRequestId(): string {
   return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-export function WorkspacePage() {
-  const { slug = '' } = useParams<{ slug: string }>()
-  const problem = getProblemBySlug(slug)
+export function WorkspacePage({
+  overrideSlug,
+  embedded = false,
+}: {
+  overrideSlug?: string
+  embedded?: boolean
+} = {}) {
+  const { slug: paramSlug = '' } = useParams<{ slug: string }>()
+  const slug = overrideSlug ?? paramSlug
+  const problem = getProblemBySlug(slug) ?? getLessonProblemBySlug(slug)
   const problemSlug = problem?.slug ?? ''
   const { preferences, updatePreferences } = useWorkspacePreferences()
   const { setStatus } = useProblemProgress()
@@ -56,7 +64,7 @@ export function WorkspacePage() {
 
   // Initialize starter files + localStorage drafts only when problem slug changes
   useEffect(() => {
-    const currentProblem = getProblemBySlug(problemSlug)
+    const currentProblem = getProblemBySlug(problemSlug) ?? getLessonProblemBySlug(problemSlug)
     if (!currentProblem) return
 
     const saved = loadProblemFiles(currentProblem.slug)
@@ -364,50 +372,56 @@ export function WorkspacePage() {
       className={
         preferences.isFullscreen
           ? 'fixed inset-0 z-50 flex flex-col bg-[var(--ka-bg)]'
-          : 'flex h-[calc(100vh-3rem)] flex-col bg-[var(--ka-bg)]'
+          : embedded
+            ? 'flex h-[700px] min-h-[580px] flex-col overflow-hidden rounded border border-[var(--ka-border)] bg-[var(--ka-bg)]'
+            : 'flex h-[calc(100vh-3rem)] flex-col bg-[var(--ka-bg)]'
       }
     >
       {/* Workspace Sub-header */}
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--ka-border)] bg-[var(--ka-surface)] px-3 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          <Link
-            to="/problems"
-            className="inline-flex items-center gap-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Problems</span>
-          </Link>
+          {!embedded && (
+            <>
+              <Link
+                to="/problems"
+                className="inline-flex items-center gap-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Problems</span>
+              </Link>
 
-          <div className="flex items-center rounded border border-[var(--ka-border)] bg-[var(--ka-bg)]">
-            {prevProblem ? (
-              <Link
-                to={`/problems/${prevProblem.slug}`}
-                title={`Previous: #${prevProblem.id} ${prevProblem.title}`}
-                aria-label="Previous problem"
-                className="p-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </Link>
-            ) : (
-              <span className="p-1 text-[var(--ka-text-subtle)] opacity-40">
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </span>
-            )}
-            {nextProblem ? (
-              <Link
-                to={`/problems/${nextProblem.slug}`}
-                title={`Next: #${nextProblem.id} ${nextProblem.title}`}
-                aria-label="Next problem"
-                className="border-l border-[var(--ka-border)] p-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-            ) : (
-              <span className="border-l border-[var(--ka-border)] p-1 text-[var(--ka-text-subtle)] opacity-40">
-                <ChevronRight className="h-3.5 w-3.5" />
-              </span>
-            )}
-          </div>
+              <div className="flex items-center rounded border border-[var(--ka-border)] bg-[var(--ka-bg)]">
+                {prevProblem ? (
+                  <Link
+                    to={`/problems/${prevProblem.slug}`}
+                    title={`Previous: #${prevProblem.id} ${prevProblem.title}`}
+                    aria-label="Previous problem"
+                    className="p-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </Link>
+                ) : (
+                  <span className="p-1 text-[var(--ka-text-subtle)] opacity-40">
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </span>
+                )}
+                {nextProblem ? (
+                  <Link
+                    to={`/problems/${nextProblem.slug}`}
+                    title={`Next: #${nextProblem.id} ${nextProblem.title}`}
+                    aria-label="Next problem"
+                    className="border-l border-[var(--ka-border)] p-1 text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                ) : (
+                  <span className="border-l border-[var(--ka-border)] p-1 text-[var(--ka-text-subtle)] opacity-40">
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                )}
+              </div>
+            </>
+          )}
 
           <span className="truncate font-medium text-[var(--ka-text)]">
             <span className="font-mono text-[var(--ka-text-subtle)]">#{problem.id}</span>{' '}
