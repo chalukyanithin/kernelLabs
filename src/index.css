@@ -3,20 +3,20 @@
 
 @layer base {
   :root {
-    --ka-bg: #fafafa;
+    --ka-bg: #f3f4f6;
     --ka-surface: #ffffff;
-    --ka-surface-elevated: #f4f4f5;
-    --ka-surface-subtle: #e4e4e7;
-    --ka-border: #e4e4e7;
-    --ka-border-strong: #d4d4d8;
-    --ka-text: #09090b;
-    --ka-text-muted: #52525b;
-    --ka-text-subtle: #71717a;
+    --ka-surface-elevated: #eceff3;
+    --ka-surface-subtle: #e2e6ec;
+    --ka-border: #dde1e7;
+    --ka-border-strong: #c5ccd6;
+    --ka-text: #111827;
+    --ka-text-muted: #4b5563;
+    --ka-text-subtle: #6b7280;
     --ka-accent: #15803d;
     --ka-accent-hi: #166534;
     --ka-accent-hover: #14532d;
-    --ka-accent-muted: rgba(21, 128, 61, 0.1);
-    --ka-code-bg: #f4f4f5;
+    --ka-accent-muted: rgba(21, 128, 61, 0.09);
+    --ka-code-bg: #f6f8fa;
     --ka-terminal-bg: #080909;
     --ka-terminal-fg: #f5f5f5;
     --ka-danger: #dc2626;

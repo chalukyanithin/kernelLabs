@@ -171,9 +171,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     {item.group === 'Problems' ? (
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--ka-accent)]" />
                     ) : item.group === 'Learning Paths' ? (
-                      <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+                      <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--ka-accent)]" />
                     ) : item.id === 'action-theme' ? (
                       theme === 'dark' ? (
                         <Sun className="h-3.5 w-3.5 shrink-0 text-[var(--ka-text-muted)]" />
@@ -192,7 +192,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   </div>
                   <ArrowRight
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      isSelected ? 'text-[#22C55E]' : 'text-transparent'
+                      isSelected ? 'text-[var(--ka-accent)]' : 'text-transparent'
                     }`}
                   />
                 </button>

@@ -429,8 +429,8 @@ export function WorkspacePage({
           </span>
 
           {isAvailableProblem ? (
-            <span className="hidden items-center gap-1.5 text-xs text-[#22C55E] sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+            <span className="hidden items-center gap-1.5 text-xs text-[var(--ka-accent)] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--ka-accent)]" />
               Runnable
             </span>
           ) : (
@@ -449,7 +449,7 @@ export function WorkspacePage({
               <button
                 type="button"
                 onClick={() => setReconnectNonce((n) => n + 1)}
-                className="text-xs font-medium text-[#22C55E] hover:underline"
+                className="text-xs font-medium text-[var(--ka-accent)] hover:underline"
               >
                 Reconnect
               </button>
@@ -503,7 +503,7 @@ export function WorkspacePage({
             onClick={() => setMobileView(key)}
             className={`flex-1 border-b-2 py-2 text-xs font-medium transition-colors ${
               mobileView === key
-                ? 'border-[#22C55E] text-[var(--ka-text)]'
+                ? 'border-[var(--ka-accent)] text-[var(--ka-text)]'
                 : 'border-transparent text-[var(--ka-text-muted)]'
             }`}
           >
@@ -550,7 +550,7 @@ export function WorkspacePage({
           aria-valuemax={68}
           onMouseDown={startHorizontalResize}
           onKeyDown={handleHorizontalKeyDown}
-          className="hidden w-1.5 shrink-0 cursor-col-resize bg-[var(--ka-border)] transition-colors hover:bg-[#22C55E]/60 focus:bg-[#22C55E] focus:outline-none lg:block"
+          className="hidden w-1.5 shrink-0 cursor-col-resize bg-[var(--ka-border)] transition-colors hover:bg-[var(--ka-accent)]/60 focus:bg-[var(--ka-accent)] focus:outline-none lg:block"
         />
 
         {/* Right Column: Editor + Bottom Panel */}
@@ -597,7 +597,7 @@ export function WorkspacePage({
                 aria-valuemax={65}
                 onMouseDown={startVerticalResize}
                 onKeyDown={handleVerticalKeyDown}
-                className="hidden h-1.5 shrink-0 cursor-row-resize bg-[var(--ka-border)] transition-colors hover:bg-[#22C55E]/60 focus:bg-[#22C55E] focus:outline-none lg:block"
+                className="hidden h-1.5 shrink-0 cursor-row-resize bg-[var(--ka-border)] transition-colors hover:bg-[var(--ka-accent)]/60 focus:bg-[var(--ka-accent)] focus:outline-none lg:block"
               />
 
               <div

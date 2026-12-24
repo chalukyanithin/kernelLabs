@@ -31,7 +31,7 @@ export function ProblemFiltersBar({
     filters.status !== 'all'
 
   const selectClass =
-    'h-8 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 text-xs text-[var(--ka-text)] focus:border-[#22C55E] focus:outline-none'
+    'h-8 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 text-xs text-[var(--ka-text)] focus:border-[var(--ka-accent)] focus:outline-none'
 
   return (
     <div className="space-y-3 rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)] p-3">
@@ -42,7 +42,7 @@ export function ProblemFiltersBar({
           onClick={() => onChange({ ...filters, category: 'all' })}
           className={`shrink-0 rounded px-2.5 py-1 text-xs transition-colors ${
             filters.category === 'all'
-              ? 'bg-[var(--ka-surface-elevated)] font-medium text-[#22C55E]'
+              ? 'bg-[var(--ka-surface-elevated)] font-medium text-[var(--ka-accent)]'
               : 'text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]'
           }`}
         >
@@ -55,7 +55,7 @@ export function ProblemFiltersBar({
             onClick={() => onChange({ ...filters, category })}
             className={`shrink-0 rounded px-2.5 py-1 text-xs transition-colors ${
               filters.category === category
-                ? 'bg-[var(--ka-surface-elevated)] font-medium text-[#22C55E]'
+                ? 'bg-[var(--ka-surface-elevated)] font-medium text-[var(--ka-accent)]'
                 : 'text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]'
             }`}
           >
@@ -73,7 +73,7 @@ export function ProblemFiltersBar({
             onChange={(e) => onChange({ ...filters, search: e.target.value })}
             placeholder="Search by ID, title, or subsystem..."
             aria-label="Filter problems by text"
-            className="h-8 w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] pl-8 pr-3 text-xs text-[var(--ka-text)] placeholder:text-[var(--ka-text-subtle)] focus:border-[#22C55E] focus:outline-none"
+            className="h-8 w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] pl-8 pr-3 text-xs text-[var(--ka-text)] placeholder:text-[var(--ka-text-subtle)] focus:border-[var(--ka-accent)] focus:outline-none"
           />
         </div>
 

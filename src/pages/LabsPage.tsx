@@ -5,7 +5,7 @@ export function LabsPage() {
   return (
     <div className="mx-auto max-w-[1000px] space-y-6 px-4 py-10">
       <div className="space-y-2">
-        <div className="font-mono text-xs text-[#22C55E]">Roadmap • Preview</div>
+        <div className="font-mono text-xs text-[var(--ka-accent)]">Roadmap • Preview</div>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
           Interactive Linux Labs
         </h1>
@@ -40,7 +40,7 @@ export function LabsPage() {
               key={item.title}
               className="rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4 space-y-2"
             >
-              <Icon className="h-4 w-4 text-[#22C55E]" />
+              <Icon className="h-4 w-4 text-[var(--ka-accent)]" />
               <h2 className="text-sm font-semibold text-[var(--ka-text)]">{item.title}</h2>
               <p className="text-xs leading-relaxed text-[var(--ka-text-muted)]">{item.desc}</p>
             </div>
@@ -60,7 +60,7 @@ export function LabsPage() {
         </div>
         <Link
           to="/problems/the-zombie-process"
-          className="inline-flex shrink-0 items-center gap-2 rounded bg-[#22C55E] px-3.5 py-2 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80]"
+          className="inline-flex shrink-0 items-center gap-2 rounded bg-[var(--ka-accent)] px-3.5 py-2 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80]"
         >
           <span>Open Zombie Process</span>
           <ArrowRight className="h-3.5 w-3.5" />

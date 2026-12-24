@@ -65,11 +65,11 @@ export function Navbar() {
                         (shouldAnimate ? (
                           <motion.span
                             layoutId="navbar-active-indicator"
-                            className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-[#22C55E]"
+                            className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-[var(--ka-accent)]"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                           />
                         ) : (
-                          <span className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-[#22C55E]" />
+                          <span className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-[var(--ka-accent)]" />
                         ))}
                     </>
                   )}
@@ -123,7 +123,7 @@ export function Navbar() {
                 auth.signInUrl && (
                   <a
                     href={auth.signInUrl}
-                    className="inline-flex h-8 items-center rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-3 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E] hover:text-[#4ADE80]"
+                    className="inline-flex h-8 items-center rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-3 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[var(--ka-accent)] hover:text-[var(--ka-accent-hi)]"
                   >
                     Sign in
                   </a>

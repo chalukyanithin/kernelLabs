@@ -56,7 +56,7 @@ export function HomePage() {
 
         <div className="relative mx-auto max-w-[1440px] px-4 py-20 sm:py-28">
           <div className="max-w-3xl space-y-6">
-            <p className="text-xs font-medium tracking-wide text-[#22C55E]">
+            <p className="text-xs font-medium tracking-wide text-[var(--ka-accent)]">
               Linux Systems Engineering
             </p>
 
@@ -72,14 +72,14 @@ export function HomePage() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 to="/problems"
-                className="inline-flex items-center gap-2 rounded-md bg-[#22C55E] px-5 py-2.5 text-sm font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.99]"
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--ka-accent)] px-5 py-2.5 text-sm font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.99]"
               >
                 <span>Start solving</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <a
                 href="#system-architecture"
-                className="inline-flex items-center gap-2 rounded-md border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-5 py-2.5 text-sm font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E]/60 hover:bg-[var(--ka-surface-elevated)]"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-5 py-2.5 text-sm font-medium text-[var(--ka-text)] transition-colors hover:border-[var(--ka-accent)]/60 hover:bg-[var(--ka-surface-elevated)]"
               >
                 <span>Explore the system</span>
                 <ArrowDown className="h-4 w-4 text-[var(--ka-text-muted)]" />
@@ -120,7 +120,7 @@ export function HomePage() {
                       <span className="font-mono text-xs text-[var(--ka-text-subtle)]">
                         #{problem.id}
                       </span>
-                      <span className="truncate text-sm font-medium text-[var(--ka-text)] group-hover:text-[#22C55E]">
+                      <span className="truncate text-sm font-medium text-[var(--ka-text)] group-hover:text-[var(--ka-accent)]">
                         {problem.title}
                       </span>
                     </div>
@@ -128,7 +128,7 @@ export function HomePage() {
                       {problem.category} · ~{problem.estimatedMinutes} min
                     </p>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--ka-text-subtle)] group-hover:text-[#22C55E]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--ka-text-subtle)] group-hover:text-[var(--ka-accent)]" />
                 </Link>
               ))}
             </div>
@@ -139,7 +139,7 @@ export function HomePage() {
             <div className="overflow-hidden rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)]">
               <div className="flex items-center justify-between border-b border-[var(--ka-border)] px-5 py-3.5">
                 <div>
-                  <div className="text-xs font-medium text-[#22C55E]">
+                  <div className="text-xs font-medium text-[var(--ka-accent)]">
                     Interactive Process Simulation
                   </div>
                   <h3 className="text-sm font-semibold text-[var(--ka-text)]">
@@ -148,7 +148,7 @@ export function HomePage() {
                 </div>
                 <Link
                   to="/problems/the-zombie-process"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#22C55E] px-3 py-1.5 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ka-accent)] px-3 py-1.5 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80]"
                 >
                   <Play className="h-3 w-3" />
                   <span>Open workspace</span>
@@ -160,8 +160,8 @@ export function HomePage() {
                   <code>
                     <span className="text-[var(--ka-text-subtle)]">14 </span>pid_t pid = fork();{'\n'}
                     <span className="text-[var(--ka-text-subtle)]">15 </span>if (pid == 0) _exit(0);{'\n'}
-                    <span className="text-[#4ADE80]">16 int status = 0;{'\n'}</span>
-                    <span className="text-[#4ADE80]">17 waitpid(pid, &amp;status, 0);{'\n'}</span>
+                    <span className="text-[var(--ka-accent-hi)]">16 int status = 0;{'\n'}</span>
+                    <span className="text-[var(--ka-accent-hi)]">17 waitpid(pid, &amp;status, 0);{'\n'}</span>
                     <span className="text-[var(--ka-text-subtle)]">18 // task_struct reaped</span>
                   </code>
                 </pre>
@@ -173,7 +173,7 @@ export function HomePage() {
                   <div className="divide-y divide-[var(--ka-border)] font-mono text-[11px]">
                     <div className="flex items-center justify-between py-2">
                       <span className="text-[var(--ka-text)]">parent (2103)</span>
-                      <span className="text-[#22C55E]">S sleeping</span>
+                      <span className="text-[var(--ka-accent)]">S sleeping</span>
                     </div>
                     <div className="flex items-center justify-between py-2 pl-3">
                       <span className="text-[var(--ka-text-muted)]">└ child (2104)</span>
@@ -181,7 +181,7 @@ export function HomePage() {
                     </div>
                     <div className="flex items-center justify-between py-2 pl-3">
                       <span className="text-[var(--ka-text-muted)]">└ waitpid(2104)</span>
-                      <span className="text-[#4ADE80]">reaped</span>
+                      <span className="text-[var(--ka-accent-hi)]">reaped</span>
                     </div>
                   </div>
                 </div>
@@ -198,7 +198,7 @@ export function HomePage() {
             </h2>
             <Link
               to="/problems"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#22C55E] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ka-accent)] hover:underline"
             >
               <span>View all 15 challenges</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -226,7 +226,7 @@ export function HomePage() {
               <h2 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ka-text)]">
                 Learning paths
               </h2>
-              <Link to="/learn" className="text-xs font-medium text-[#22C55E] hover:underline">
+              <Link to="/learn" className="text-xs font-medium text-[var(--ka-accent)] hover:underline">
                 All tracks
               </Link>
             </div>
@@ -272,7 +272,7 @@ export function HomePage() {
               ].map((step, i) => (
                 <li key={step.title} className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium text-[var(--ka-text)]">
-                    <span className="font-mono text-xs text-[#22C55E]">0{i + 1}</span>
+                    <span className="font-mono text-xs text-[var(--ka-accent)]">0{i + 1}</span>
                     <span>{step.title}</span>
                   </div>
                   <p className="text-xs leading-relaxed text-[var(--ka-text-muted)]">{step.desc}</p>

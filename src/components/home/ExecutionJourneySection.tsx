@@ -86,7 +86,7 @@ export function ExecutionJourneySection() {
                     <div className="flex items-center gap-3">
                       <span
                         className={`font-mono text-xs ${
-                          isActive ? 'text-[#22C55E]' : 'text-[var(--ka-text-subtle)]'
+                          isActive ? 'text-[var(--ka-accent)]' : 'text-[var(--ka-text-subtle)]'
                         }`}
                       >
                         {layer.index}
@@ -108,7 +108,7 @@ export function ExecutionJourneySection() {
           {/* Active Layer Trace */}
           <div className="rounded-md border border-[var(--ka-border)] bg-[var(--ka-bg)] p-5 lg:sticky lg:top-20 lg:col-span-5">
             <div className="flex items-center justify-between border-b border-[var(--ka-border)] pb-3">
-              <span className="text-xs font-medium text-[#22C55E]">
+              <span className="text-xs font-medium text-[var(--ka-accent)]">
                 {LAYERS[activeIdx].name}
               </span>
               <span className="text-xs text-[var(--ka-text-subtle)]">
@@ -117,7 +117,7 @@ export function ExecutionJourneySection() {
             </div>
 
             <div className="mt-4 space-y-4">
-              <div className="rounded bg-[#080909] p-3.5 font-mono text-xs text-[#4ADE80]">
+              <div className="rounded bg-[#080909] p-3.5 font-mono text-xs text-[var(--ka-accent-hi)]">
                 {LAYERS[activeIdx].artifact}
               </div>
 
@@ -127,7 +127,7 @@ export function ExecutionJourneySection() {
                     <span
                       className={`h-1.5 w-1.5 rounded-full transition-colors ${
                         idx === activeIdx
-                          ? 'bg-[#22C55E]'
+                          ? 'bg-[var(--ka-accent)]'
                           : idx < activeIdx
                             ? 'bg-[#166534]'
                             : 'bg-[var(--ka-border-strong)]'

@@ -130,7 +130,7 @@ export function MemoryPlayground() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ka-border)] pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[#22C55E]" />
+            <Cpu className="h-4 w-4 text-[var(--ka-accent)]" />
             <h3 className="text-sm font-semibold text-[var(--ka-text)]">Memory Playground</h3>
             <span className="font-mono text-[11px] text-[var(--ka-text-subtle)]">Lesson 1</span>
           </div>
@@ -143,14 +143,14 @@ export function MemoryPlayground() {
           <button
             type="button"
             onClick={handleMalloc}
-            className="rounded border border-[#22C55E]/60 bg-[#22C55E]/10 px-2.5 py-1 font-mono text-xs font-medium text-[#4ADE80] transition-colors hover:bg-[#22C55E]/20"
+            className="rounded border border-[var(--ka-accent)]/60 bg-[var(--ka-accent-muted)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--ka-accent-hi)] transition-colors hover:bg-[var(--ka-accent)]/20"
           >
             malloc(4)
           </button>
           <button
             type="button"
             onClick={handleFreeNull}
-            className="rounded border border-[var(--ka-border-strong)] bg-[var(--ka-bg)] px-2.5 py-1 font-mono text-xs text-[var(--ka-text)] transition-colors hover:border-[#22C55E]"
+            className="rounded border border-[var(--ka-border-strong)] bg-[var(--ka-bg)] px-2.5 py-1 font-mono text-xs text-[var(--ka-text)] transition-colors hover:border-[var(--ka-accent)]"
           >
             free + NULL
           </button>
@@ -182,13 +182,13 @@ export function MemoryPlayground() {
             type="number"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            className="h-8 w-44 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 font-mono text-xs text-[var(--ka-text)] focus:border-[#22C55E] focus:outline-none"
+            className="h-8 w-44 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 font-mono text-xs text-[var(--ka-text)] focus:border-[var(--ka-accent)] focus:outline-none"
           />
         </label>
         <button
           type="button"
           onClick={handleStoreValue}
-          className="h-8 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] px-3 font-mono text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E]"
+          className="h-8 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] px-3 font-mono text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[var(--ka-accent)]"
         >
           *ptr = value
         </button>
@@ -198,7 +198,7 @@ export function MemoryPlayground() {
       <div
         className={`flex items-center gap-2 rounded border px-3 py-2 text-xs ${
           statusKind === 'ok'
-            ? 'border-[#22C55E]/40 bg-[#22C55E]/10 text-[#4ADE80]'
+            ? 'border-[var(--ka-accent)]/40 bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
             : statusKind === 'error'
               ? 'border-red-500/40 bg-red-500/10 text-red-400'
               : 'border-[var(--ka-border)] bg-[var(--ka-bg)] text-[var(--ka-text-muted)]'
@@ -225,7 +225,7 @@ export function MemoryPlayground() {
               <span
                 className={`font-mono text-[10px] font-semibold uppercase ${
                   pointerState === 'live'
-                    ? 'text-[#4ADE80]'
+                    ? 'text-[var(--ka-accent-hi)]'
                     : pointerState === 'dangling'
                       ? 'text-red-400'
                       : 'text-[var(--ka-text-subtle)]'
@@ -249,7 +249,7 @@ export function MemoryPlayground() {
           <div
             className={`rounded border p-2.5 transition-colors ${
               pointerState === 'live'
-                ? 'border-[#22C55E]/50 bg-[#22C55E]/5'
+                ? 'border-[var(--ka-accent)]/50 bg-[var(--ka-accent-muted)]'
                 : pointerState === 'dangling'
                   ? 'border-red-500/40 bg-red-500/5'
                   : 'border-dashed border-[var(--ka-border)] bg-[var(--ka-surface)]'

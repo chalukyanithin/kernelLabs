@@ -3,14 +3,14 @@ import type { ChallengeType, Difficulty, ProblemStatus } from '../../types/probl
 
 export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
   const dotColor: Record<Difficulty, string> = {
-    Easy: 'bg-emerald-500',
-    Medium: 'bg-amber-500',
-    Hard: 'bg-rose-500',
+    Easy: 'bg-[var(--ka-accent)]',
+    Medium: 'bg-[var(--ka-warning)]',
+    Hard: 'bg-[var(--ka-danger)]',
   }
   const textColor: Record<Difficulty, string> = {
-    Easy: 'text-emerald-500',
-    Medium: 'text-amber-500',
-    Hard: 'text-rose-500',
+    Easy: 'text-[var(--ka-accent-hi)]',
+    Medium: 'text-[var(--ka-warning)]',
+    Hard: 'text-[var(--ka-danger)]',
   }
 
   return (

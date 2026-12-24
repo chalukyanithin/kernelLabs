@@ -115,7 +115,7 @@ export function CodeEditorPane({
 
           {activeFile && (
             <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--ka-text)]">
-              <FileCode2 className="h-3.5 w-3.5 text-[#22C55E]" />
+              <FileCode2 className="h-3.5 w-3.5 text-[var(--ka-accent)]" />
               <span>{activeFile.path}</span>
               <span className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-1.5 py-0.5 text-[10px] uppercase text-[var(--ka-text-subtle)]">
                 {activeFile.language}
@@ -146,9 +146,9 @@ export function CodeEditorPane({
             onClick={onRun}
             disabled={isRunning}
             title={canExecute ? 'Compile and run in sandbox' : executionDisabledReason}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[#22C55E]/60 active:scale-[0.98] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ka-text)] transition-colors hover:border-[var(--ka-accent)]/60 active:scale-[0.98] disabled:opacity-50"
           >
-            <Play className="h-3 w-3 text-[#22C55E]" />
+            <Play className="h-3 w-3 text-[var(--ka-accent)]" />
             <span>Run</span>
           </button>
 
@@ -157,7 +157,7 @@ export function CodeEditorPane({
             onClick={onSubmit}
             disabled={isRunning}
             title={canExecute ? 'Submit for automated grading' : executionDisabledReason}
-            className="inline-flex items-center gap-1.5 rounded bg-[#22C55E] px-2.5 py-1 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.98] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded bg-[var(--ka-accent)] px-2.5 py-1 text-xs font-medium text-[#080909] transition-colors hover:bg-[#4ADE80] active:scale-[0.98] disabled:opacity-50"
           >
             <Send className="h-3 w-3" />
             <span>Submit</span>

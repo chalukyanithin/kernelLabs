@@ -175,7 +175,7 @@ export function ZombieProcessTreeSim() {
 
   const statBadgeClass = (stat: SimProcess['stat']) => {
     if (stat === 'Z') return 'border-amber-500/40 bg-amber-500/15 text-amber-400'
-    if (stat === 'R') return 'border-[#22C55E]/40 bg-[#22C55E]/15 text-[#4ADE80]'
+    if (stat === 'R') return 'border-[var(--ka-accent)]/40 bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
     return 'border-sky-500/40 bg-sky-500/15 text-sky-400'
   }
 
@@ -203,7 +203,7 @@ export function ZombieProcessTreeSim() {
     >
       {/* Explanation */}
       <div className="rounded-md border border-[var(--ka-border)] bg-[var(--ka-surface)] p-3 text-xs space-y-1">
-        <div className="font-mono text-[11px] text-[#22C55E]">$ {step.syscall}</div>
+        <div className="font-mono text-[11px] text-[var(--ka-accent)]">$ {step.syscall}</div>
         <p className="text-[var(--ka-text-muted)]">{step.explanation}</p>
       </div>
 
@@ -253,7 +253,7 @@ export function ZombieProcessTreeSim() {
             {step.processes.map((proc) => (
               <div
                 key={proc.pid}
-                className={proc.stat === 'Z' ? 'text-amber-400' : 'text-[#4ADE80]'}
+                className={proc.stat === 'Z' ? 'text-amber-400' : 'text-[var(--ka-accent-hi)]'}
               >
                 {String(proc.pid).padStart(5, ' ')} {String(proc.ppid).padStart(5, ' ')}{' '}
                 {proc.stat.padEnd(4, ' ')} {proc.comm}

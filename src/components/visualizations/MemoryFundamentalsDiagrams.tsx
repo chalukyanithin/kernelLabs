@@ -42,7 +42,7 @@ export function MemoryExplorerDiagram() {
               onClick={() => setSelectedIndex(idx)}
               className={`rounded border p-2 text-left transition-colors ${
                 active
-                  ? 'border-[#22C55E] bg-[#22C55E]/10'
+                  ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)]'
                   : 'border-[var(--ka-border)] bg-[var(--ka-bg)] hover:border-[var(--ka-border-strong)]'
               }`}
             >
@@ -50,7 +50,7 @@ export function MemoryExplorerDiagram() {
               <div className="mt-1 font-mono text-sm font-semibold text-[var(--ka-text)]">
                 {item.dec}
               </div>
-              <div className="font-mono text-[10px] text-[#4ADE80]">{item.hex}</div>
+              <div className="font-mono text-[10px] text-[var(--ka-accent-hi)]">{item.hex}</div>
             </button>
           )
         })}
@@ -59,7 +59,7 @@ export function MemoryExplorerDiagram() {
       <div className="space-y-2 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-[var(--ka-text-muted)]">
-            Binary representation at <code className="font-mono text-[#4ADE80]">{cell.addr}</code>
+            Binary representation at <code className="font-mono text-[var(--ka-accent-hi)]">{cell.addr}</code>
           </span>
           <span className="font-mono text-[11px] text-[var(--ka-text-subtle)]">
             decimal {cell.dec} · hex {cell.hex}
@@ -72,7 +72,7 @@ export function MemoryExplorerDiagram() {
               key={i}
               className={`rounded border py-2 text-center font-mono text-sm font-semibold ${
                 bit === '1'
-                  ? 'border-[#22C55E]/60 bg-[#22C55E]/15 text-[#4ADE80]'
+                  ? 'border-[var(--ka-accent)]/60 bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
                   : 'border-[var(--ka-border)] bg-[var(--ka-surface)] text-[var(--ka-text-muted)]'
               }`}
             >
@@ -110,7 +110,7 @@ export function LittleEndianIntDiagram() {
             className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-2.5 text-center"
           >
             <div className="font-mono text-[10px] text-[var(--ka-text-subtle)]">{b.addr}</div>
-            <div className="mt-1 font-mono text-sm font-semibold text-[#4ADE80]">{b.hex}</div>
+            <div className="mt-1 font-mono text-sm font-semibold text-[var(--ka-accent-hi)]">{b.hex}</div>
             <div className="mt-0.5 font-mono text-[10px] text-[var(--ka-text-muted)]">
               {b.note || b.offset}
             </div>
@@ -150,7 +150,7 @@ export function DataTypesByteDiagram() {
               {Array.from({ length: item.bytes }, (_, i) => (
                 <div
                   key={i}
-                  className="h-5 w-6 rounded-sm border border-[#22C55E]/50 bg-[#22C55E]/15"
+                  className="h-5 w-6 rounded-sm border border-[var(--ka-accent)]/50 bg-[var(--ka-accent-muted)]"
                 />
               ))}
             </div>
@@ -214,8 +214,8 @@ export function PointerExperimentDiagram() {
           onClick={() => setOp('read_p')}
           className={`rounded border px-2.5 py-1 font-mono text-xs transition-colors ${
             op === 'read_p'
-              ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#4ADE80]'
-              : 'border-[var(--ka-border-strong)] bg-[var(--ka-bg)] text-[var(--ka-text)] hover:border-[#22C55E]'
+              ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
+              : 'border-[var(--ka-border-strong)] bg-[var(--ka-bg)] text-[var(--ka-text)] hover:border-[var(--ka-accent)]'
           }`}
         >
           Read p
@@ -225,8 +225,8 @@ export function PointerExperimentDiagram() {
           onClick={() => setOp('read_deref_p')}
           className={`rounded border px-2.5 py-1 font-mono text-xs transition-colors ${
             op === 'read_deref_p'
-              ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#4ADE80]'
-              : 'border-[var(--ka-border-strong)] bg-[var(--ka-bg)] text-[var(--ka-text)] hover:border-[#22C55E]'
+              ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
+              : 'border-[var(--ka-border-strong)] bg-[var(--ka-bg)] text-[var(--ka-text)] hover:border-[var(--ka-accent)]'
           }`}
         >
           Read *p
@@ -236,8 +236,8 @@ export function PointerExperimentDiagram() {
           onClick={() => setOp('read_addr_p')}
           className={`rounded border px-2.5 py-1 font-mono text-xs transition-colors ${
             op === 'read_addr_p'
-              ? 'border-[#22C55E] bg-[#22C55E]/15 text-[#4ADE80]'
-              : 'border-[var(--ka-border-strong)] bg-[var(--ka-bg)] text-[var(--ka-text)] hover:border-[#22C55E]'
+              ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
+              : 'border-[var(--ka-border-strong)] bg-[var(--ka-bg)] text-[var(--ka-text)] hover:border-[var(--ka-accent)]'
           }`}
         >
           Read &amp;p
@@ -248,7 +248,7 @@ export function PointerExperimentDiagram() {
             setXVal(50)
             setOp('write_50')
           }}
-          className="rounded border border-[#22C55E]/60 bg-[#22C55E]/10 px-2.5 py-1 font-mono text-xs font-medium text-[#4ADE80] hover:bg-[#22C55E]/20"
+          className="rounded border border-[var(--ka-accent)]/60 bg-[var(--ka-accent-muted)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--ka-accent-hi)] hover:bg-[var(--ka-accent)]/20"
         >
           *p = 50
         </button>
@@ -259,7 +259,7 @@ export function PointerExperimentDiagram() {
         <div
           className={`rounded border p-3 ${
             op === 'read_p' || op === 'read_addr_p'
-              ? 'border-[#22C55E] bg-[#22C55E]/10'
+              ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)]'
               : 'border-[var(--ka-border)] bg-[var(--ka-bg)]'
           }`}
         >
@@ -267,7 +267,7 @@ export function PointerExperimentDiagram() {
             <span className="text-[var(--ka-text-muted)]">int *p</span>
             <span
               className={
-                op === 'read_addr_p' ? 'font-semibold text-[#4ADE80]' : 'text-[var(--ka-text-subtle)]'
+                op === 'read_addr_p' ? 'font-semibold text-[var(--ka-accent-hi)]' : 'text-[var(--ka-text-subtle)]'
               }
             >
               &amp;p = {pAddr}
@@ -281,14 +281,14 @@ export function PointerExperimentDiagram() {
           </div>
         </div>
 
-        <div className="hidden text-center font-mono text-xs text-[#22C55E] md:block">
+        <div className="hidden text-center font-mono text-xs text-[var(--ka-accent)] md:block">
           ── points to ──▶
         </div>
 
         <div
           className={`rounded border p-3 ${
             op === 'read_deref_p' || op === 'write_50'
-              ? 'border-[#22C55E] bg-[#22C55E]/10'
+              ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)]'
               : 'border-[var(--ka-border)] bg-[var(--ka-bg)]'
           }`}
         >

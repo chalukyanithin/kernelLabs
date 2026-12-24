@@ -79,7 +79,7 @@ export function LessonPage() {
         </p>
         <Link
           to="/learn"
-          className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-3 py-1.5 text-xs text-[var(--ka-text)] hover:border-[#22C55E]"
+          className="inline-flex items-center gap-1.5 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface)] px-3 py-1.5 text-xs text-[var(--ka-text)] hover:border-[var(--ka-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Curriculum
@@ -148,7 +148,7 @@ export function LessonPage() {
 
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-wider text-[#22C55E]">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--ka-accent)]">
               Lesson {lesson.number}
             </div>
             <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[var(--ka-text)]">
@@ -177,7 +177,7 @@ export function LessonPage() {
                 onClick={() => setActiveSection(sec.id)}
                 className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? 'border-[#22C55E] bg-[#22C55E]/10 text-[#4ADE80]'
+                    ? 'border-[var(--ka-accent)] bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
                     : 'border-[var(--ka-border)] bg-[var(--ka-surface)] text-[var(--ka-text-muted)] hover:border-[var(--ka-border-strong)] hover:text-[var(--ka-text)]'
                 }`}
               >
@@ -216,7 +216,7 @@ export function LessonPage() {
               ))}
 
               {sec.callout && (
-                <div className="border-l-2 border-[#22C55E] pl-3 text-xs font-semibold text-[var(--ka-text)]">
+                <div className="border-l-2 border-[var(--ka-accent)] pl-3 text-xs font-semibold text-[var(--ka-text)]">
                   {sec.callout}
                 </div>
               )}
@@ -236,7 +236,7 @@ export function LessonPage() {
                     <tbody className="divide-y divide-[var(--ka-border)] bg-[var(--ka-bg)]">
                       {sec.table.rows.map((row, rIdx) => (
                         <tr key={rIdx}>
-                          <td className="px-3 py-1.5 font-mono text-[#4ADE80]">{row[0]}</td>
+                          <td className="px-3 py-1.5 font-mono text-[var(--ka-accent-hi)]">{row[0]}</td>
                           <td className="px-3 py-1.5 text-[var(--ka-text-muted)]">{row[1]}</td>
                         </tr>
                       ))}
@@ -254,7 +254,7 @@ export function LessonPage() {
             <ul className="mt-2 space-y-1.5 text-xs text-[var(--ka-text-muted)]">
               {lesson.learn.takeaways.map((t) => (
                 <li key={t} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ka-accent)]" />
                   <span>{t}</span>
                 </li>
               ))}
@@ -289,7 +289,7 @@ export function LessonPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[var(--ka-text)]">{ref.title}</h3>
-                <code className="font-mono text-[11px] text-[#4ADE80]">{ref.sourcePath}</code>
+                <code className="font-mono text-[11px] text-[var(--ka-accent-hi)]">{ref.sourcePath}</code>
               </div>
               <p className="text-xs leading-relaxed text-[var(--ka-text-muted)]">
                 {ref.explanation}
@@ -337,7 +337,7 @@ export function LessonPage() {
                     <Link
                       key={slug}
                       to={`/problems/${slug}`}
-                      className="flex items-center justify-between py-2 text-xs hover:text-[#4ADE80]"
+                      className="flex items-center justify-between py-2 text-xs hover:text-[var(--ka-accent-hi)]"
                     >
                       <span>
                         <span className="mr-2 font-mono text-[var(--ka-text-subtle)]">#{p.id}</span>
@@ -380,18 +380,18 @@ export function LessonPage() {
                   onClick={() =>
                     setRevealedDebug((prev) => ({ ...prev, [sc.id]: !prev[sc.id] }))
                   }
-                  className="rounded border border-[var(--ka-border-strong)] bg-[var(--ka-bg)] px-3 py-1 text-xs text-[var(--ka-text)] hover:border-[#22C55E]"
+                  className="rounded border border-[var(--ka-border-strong)] bg-[var(--ka-bg)] px-3 py-1 text-xs text-[var(--ka-text)] hover:border-[var(--ka-accent)]"
                 >
                   {revealed ? 'Hide Root Cause & Fix' : 'Reveal Root Cause & Fix'}
                 </button>
 
                 {revealed && (
-                  <div className="space-y-1.5 rounded border border-[#22C55E]/30 bg-[#22C55E]/5 p-3 text-xs">
+                  <div className="space-y-1.5 rounded border border-[var(--ka-accent)]/30 bg-[var(--ka-accent-muted)] p-3 text-xs">
                     <p className="text-[var(--ka-text-muted)]">
                       <span className="font-semibold text-[var(--ka-text)]">Root cause: </span>
                       {sc.rootCause}
                     </p>
-                    <p className="text-[#4ADE80]">
+                    <p className="text-[var(--ka-accent-hi)]">
                       <span className="font-semibold">Fix: </span>
                       {sc.fix}
                     </p>
@@ -412,7 +412,7 @@ export function LessonPage() {
                 <h2 className="text-sm font-semibold text-[var(--ka-text)]">
                   Interview Assessment
                 </h2>
-                <span className="font-mono text-[11px] text-[#4ADE80]">
+                <span className="font-mono text-[11px] text-[var(--ka-accent-hi)]">
                   {lesson.interview.assessment.level}
                 </span>
               </div>
@@ -440,7 +440,7 @@ export function LessonPage() {
                       type="number"
                       value={f.val}
                       onChange={(e) => f.set(e.target.value)}
-                      className="h-8 w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 font-mono text-xs text-[var(--ka-text)] focus:border-[#22C55E] focus:outline-none"
+                      className="h-8 w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] px-2.5 font-mono text-xs text-[var(--ka-text)] focus:border-[var(--ka-accent)] focus:outline-none"
                     />
                   </label>
                 ))}
@@ -454,14 +454,14 @@ export function LessonPage() {
                   rows={2}
                   value={ansReason}
                   onChange={(e) => setAnsReason(e.target.value)}
-                  className="w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-2.5 text-xs text-[var(--ka-text)] focus:border-[#22C55E] focus:outline-none"
+                  className="w-full rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-2.5 text-xs text-[var(--ka-text)] focus:border-[var(--ka-accent)] focus:outline-none"
                 />
               </label>
 
               <button
                 type="button"
                 onClick={handleEvaluateAssessment}
-                className="rounded border border-[#22C55E]/60 bg-[#22C55E]/10 px-3 py-1.5 text-xs font-medium text-[#4ADE80] hover:bg-[#22C55E]/20"
+                className="rounded border border-[var(--ka-accent)]/60 bg-[var(--ka-accent-muted)] px-3 py-1.5 text-xs font-medium text-[var(--ka-accent-hi)] hover:bg-[var(--ka-accent)]/20"
               >
                 Evaluate my answer
               </button>
@@ -470,7 +470,7 @@ export function LessonPage() {
                 <div
                   className={`rounded border p-3 text-xs leading-relaxed ${
                     evalResult.ok
-                      ? 'border-[#22C55E]/40 bg-[#22C55E]/10 text-[#4ADE80]'
+                      ? 'border-[var(--ka-accent)]/40 bg-[var(--ka-accent-muted)] text-[var(--ka-accent-hi)]'
                       : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
                   }`}
                 >
@@ -492,7 +492,7 @@ export function LessonPage() {
                   className="space-y-2 rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[#4ADE80]">{q.level}</span>
+                    <span className="font-mono text-[11px] text-[var(--ka-accent-hi)]">{q.level}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -526,7 +526,7 @@ export function LessonPage() {
                     type="checkbox"
                     checked={Boolean(checkedMastery[item])}
                     onChange={() => toggleMastery(item)}
-                    className="mt-0.5 accent-[#22C55E]"
+                    className="mt-0.5 accent-[var(--ka-accent)]"
                   />
                   <span className={checkedMastery[item] ? 'text-[var(--ka-text)]' : ''}>
                     {item}

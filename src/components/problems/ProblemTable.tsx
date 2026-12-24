@@ -26,9 +26,9 @@ export function ProblemTable({
       return <ArrowUpDown className="h-3 w-3 text-[var(--ka-text-subtle)]" />
     }
     return sortOrder === 'asc' ? (
-      <ArrowUp className="h-3 w-3 text-[#22C55E]" />
+      <ArrowUp className="h-3 w-3 text-[var(--ka-accent)]" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-[#22C55E]" />
+      <ArrowDown className="h-3 w-3 text-[var(--ka-accent)]" />
     )
   }
 
@@ -42,7 +42,7 @@ export function ProblemTable({
         <button
           type="button"
           onClick={onResetFilters}
-          className="mt-4 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ka-text)] hover:border-[#22C55E]"
+          className="mt-4 rounded border border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--ka-text)] hover:border-[var(--ka-accent)]"
         >
           Reset all filters
         </button>
@@ -119,12 +119,12 @@ export function ProblemTable({
                 <td className="px-3 py-2.5">
                   <Link
                     to={`/problems/${problem.slug}`}
-                    className="font-medium text-[var(--ka-text)] transition-colors hover:text-[#22C55E]"
+                    className="font-medium text-[var(--ka-text)] transition-colors hover:text-[var(--ka-accent)]"
                   >
                     {problem.title}
                   </Link>
                   {problem.hasInteractiveVisualization && (
-                    <span className="ml-2 text-[11px] text-[#22C55E]">• Interactive Sim</span>
+                    <span className="ml-2 text-[11px] text-[var(--ka-accent)]">• Interactive Sim</span>
                   )}
                 </td>
                 <td className="px-3 py-2.5 text-[var(--ka-text-muted)]">{problem.category}</td>
@@ -136,7 +136,7 @@ export function ProblemTable({
                 </td>
                 <td className="px-3 py-2.5 font-mono text-[11px]">
                   {isRunnable ? (
-                    <span className="text-[#22C55E]">Runnable</span>
+                    <span className="text-[var(--ka-accent)]">Runnable</span>
                   ) : (
                     <span className="text-[var(--ka-text-subtle)]">Preview</span>
                   )}
