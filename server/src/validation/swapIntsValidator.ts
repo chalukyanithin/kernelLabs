@@ -1,6 +1,7 @@
 import { buildCheck, type ProblemValidator, type ValidatorContext } from './validatorTypes.js'
 
-const HARNESS_C = String.raw`#include <stdio.h>
+const HARNESS_C = String.raw`#undef main
+#include <stdio.h>
 
 extern void swap_ints(int *a, int *b);
 

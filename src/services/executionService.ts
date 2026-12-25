@@ -1,6 +1,6 @@
 import type { ExecutionService } from '../types/execution'
+import { BrowserExecutionService } from './browserExecutionService'
 import { RemoteExecutionService } from './remoteExecutionService'
-import { UnavailableExecutionService } from './unavailableExecutionService'
 
 const apiUrl = import.meta.env.VITE_EXECUTION_API_URL as string | undefined
 const devToken =
@@ -8,10 +8,10 @@ const devToken =
 
 /**
  * Active execution service instance.
- * Uses RemoteExecutionService when VITE_EXECUTION_API_URL is configured (local dev),
- * otherwise falls back to UnavailableExecutionService (e.g., public static preview).
+ * Uses RemoteExecutionService when VITE_EXECUTION_API_URL is configured (local/hosted Linux),
+ * otherwise falls back to BrowserExecutionService (in-browser LLVM Clang + WASI, zero backend).
  */
 export const executionService: ExecutionService =
   apiUrl && apiUrl.trim().length > 0
     ? new RemoteExecutionService(apiUrl.trim(), devToken)
-    : new UnavailableExecutionService()
+    : new BrowserExecutionService()
