@@ -72,6 +72,15 @@ describe('BrowserExecutionService (Clang/WASI)', () => {
     })
     expect(badSub.validationPassed).toBe(false)
 
+    const linuxRun = await svc.runSourceFiles({
+      requestId: 'r3',
+      sessionId: session.sessionId,
+      problemSlug: 'your-first-system-call',
+      entrypoint: 'main.c',
+      files: [{ path: 'main.c', content: 'int main(void) { return 0; }' }],
+    })
+    expect(linuxRun.status).toBe('validation_unavailable')
+
     const linuxSub = await svc.submitSolution({
       requestId: 's3',
       sessionId: session.sessionId,

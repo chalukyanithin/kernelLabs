@@ -117,6 +117,24 @@ export class BrowserExecutionService implements ExecutionService {
 
   async runSourceFiles(request: RunSourceRequest): Promise<ExecutionOutcome> {
     const started = performance.now()
+
+    if (LINUX_SYSCALL_PROBLEMS.has(request.problemSlug)) {
+      return {
+        available: true,
+        requestId: request.requestId,
+        sessionId: request.sessionId,
+        status: 'validation_unavailable',
+        message:
+          'Linux kernel syscalls (syscall, SYS_write, SYS_getpid, fork, waitpid) are not available in browser WASI. Start the local Linux backend (npm run dev:server) to run this challenge, or practice userspace C in Lesson 1.',
+        compilerStdout: '',
+        compilerStderr: '',
+        stdout: '',
+        stderr: '',
+        exitCode: null,
+        durationMs: Math.round(performance.now() - started),
+      }
+    }
+
     const filesTree: Record<string, string> = {}
     for (const f of request.files) {
       filesTree[f.path] = f.content
