@@ -168,6 +168,7 @@ export async function registerAuthRoutes(
 
       const identity = await verifyGoogleIdToken(tokenJson.id_token, deps.config.googleClientId)
 
+      const isConfiguredAdmin = deps.config.adminEmails.includes(identity.email.toLowerCase())
       const existing = await deps.db
         .select()
         .from(users)
@@ -183,16 +184,19 @@ export async function registerAuthRoutes(
             email: identity.email,
             name: identity.name,
             avatarUrl: identity.picture ?? null,
+            role: isConfiguredAdmin ? 'admin' : 'learner',
           })
           .returning()
         userRecord = inserted[0]
       } else {
+        const nextRole = isConfiguredAdmin ? 'admin' : userRecord.role
         const updated = await deps.db
           .update(users)
           .set({
             email: identity.email,
             name: identity.name,
             avatarUrl: identity.picture ?? null,
+            role: nextRole,
             updatedAt: new Date(),
           })
           .where(eq(users.id, userRecord.id))
@@ -205,6 +209,7 @@ export async function registerAuthRoutes(
           userId: userRecord.id,
           email: userRecord.email,
           name: userRecord.name,
+          role: userRecord.role === 'admin' ? 'admin' : 'learner',
           avatarUrl: userRecord.avatarUrl,
         },
         deps.config.sessionJwtSecret,

@@ -71,6 +71,15 @@ export function createAuthPreHandler(config: ServerConfig) {
     const user = await resolveRequestAuthUser(request, config)
     if (user) return
 
+    if (config.requireAuth) {
+      return reply.status(401).send({
+        error: {
+          code: 'AUTH_REQUIRED',
+          message: 'Authentication is required on this server.',
+        },
+      })
+    }
+
     const token = extractBearerOrHeaderToken(request)
     if (!isValidDevToken(token, config.authToken)) {
       return reply.status(401).send({
@@ -91,6 +100,28 @@ export function createRequireUserPreHandler(config: ServerConfig) {
         error: {
           code: 'AUTH_REQUIRED',
           message: 'Google sign-in is required for this operation.',
+        },
+      })
+    }
+  }
+}
+
+export function createRequireAdminPreHandler(config: ServerConfig) {
+  return async function requireAdminPreHandler(request: FastifyRequest, reply: FastifyReply) {
+    const user = await resolveRequestAuthUser(request, config)
+    if (!user) {
+      return reply.status(401).send({
+        error: {
+          code: 'AUTH_REQUIRED',
+          message: 'Authentication is required.',
+        },
+      })
+    }
+    if (user.role !== 'admin') {
+      return reply.status(403).send({
+        error: {
+          code: 'ADMIN_REQUIRED',
+          message: 'Administrator privileges are required for this endpoint.',
         },
       })
     }

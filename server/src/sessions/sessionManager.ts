@@ -13,6 +13,7 @@ export interface ActiveOperation {
 export interface ManagedSession {
   sessionId: string
   sessionSecret: string
+  ownerId: string | null
   problemSlug: string
   state: SessionLifecycleState
   containerId: string | null
@@ -97,7 +98,10 @@ export class SessionManager {
     return this.provider.reconcileOrphans(activeIds)
   }
 
-  async createSession(problemSlug: string): Promise<{
+  async createSession(
+    problemSlug: string,
+    ownerId: string | null = null,
+  ): Promise<{
     session: SessionPublicInfo
     sessionSecret: string
   }> {
@@ -131,6 +135,7 @@ export class SessionManager {
     const record: ManagedSession = {
       sessionId,
       sessionSecret,
+      ownerId,
       problemSlug,
       state: 'connecting',
       containerId: null,
@@ -173,10 +178,18 @@ export class SessionManager {
     }
   }
 
-  getAuthorizedSession(sessionId: string, providedSecret: string | undefined): ManagedSession {
+  getAuthorizedSession(
+    sessionId: string,
+    providedSecret: string | undefined,
+    requesterOwnerId: string | null = null,
+  ): ManagedSession {
     const record = this.sessions.get(sessionId)
     if (!record) {
       throw new SessionError(404, 'SESSION_NOT_FOUND', 'Execution session not found.')
+    }
+
+    if (record.ownerId !== null && record.ownerId !== requesterOwnerId) {
+      throw new SessionError(403, 'SESSION_FORBIDDEN', 'You do not own this execution session.')
     }
 
     if (!providedSecret || !this.constantTimeEquals(record.sessionSecret, providedSecret)) {
@@ -187,9 +200,28 @@ export class SessionManager {
     return record
   }
 
-  getSessionPublic(sessionId: string, providedSecret: string | undefined): SessionPublicInfo {
-    const record = this.getAuthorizedSession(sessionId, providedSecret)
+  getSessionPublic(
+    sessionId: string,
+    providedSecret: string | undefined,
+    requesterOwnerId: string | null = null,
+  ): SessionPublicInfo {
+    const record = this.getAuthorizedSession(sessionId, providedSecret, requesterOwnerId)
     return this.toPublicInfo(record)
+  }
+
+  listSessionsForOwner(ownerId: string | null): SessionPublicInfo[] {
+    return Array.from(this.sessions.values())
+      .filter((s) => s.ownerId === ownerId)
+      .map((s) => this.toPublicInfo(s))
+  }
+
+  getMetrics() {
+    return {
+      activeSessions: this.sessions.size,
+      activeContainers: this.getTotalActiveContainerCount(),
+      maxActiveSessions: this.config.maxActiveSessions,
+      maxTotalContainers: this.config.maxTotalContainers,
+    }
   }
 
   touchActivity(record: ManagedSession): void {
@@ -260,6 +292,7 @@ export class SessionManager {
   async deleteAuthorizedSession(
     sessionId: string,
     providedSecret: string | undefined,
+    requesterOwnerId: string | null = null,
   ): Promise<void> {
     const record = this.sessions.get(sessionId)
     if (!record) {
@@ -267,6 +300,10 @@ export class SessionManager {
         throw new SessionError(403, 'SESSION_FORBIDDEN', 'Missing session credentials.')
       }
       return
+    }
+
+    if (record.ownerId !== null && record.ownerId !== requesterOwnerId) {
+      throw new SessionError(403, 'SESSION_FORBIDDEN', 'You do not own this execution session.')
     }
 
     if (!providedSecret || !this.constantTimeEquals(record.sessionSecret, providedSecret)) {

@@ -2,7 +2,7 @@ import { StringDecoder } from 'node:string_decoder'
 import type { FastifyInstance } from 'fastify'
 import type { ServerConfig } from '../config/env.js'
 import type { ContainerProvider } from '../containers/containerProvider.js'
-import { isValidDevToken } from '../middleware/authMiddleware.js'
+import { isValidDevToken, resolveRequestAuthUser } from '../middleware/authMiddleware.js'
 import type { SessionManager } from '../sessions/sessionManager.js'
 import { generateSecureId } from '../utils/ids.js'
 
@@ -31,7 +31,7 @@ export async function registerTerminalGateway(
   app.get<{ Params: { id: string }; Querystring: TerminalQuery }>(
     '/api/v1/sessions/:id/terminal',
     { websocket: true },
-    (socket, request) => {
+    async (socket, request) => {
       const origin = request.headers.origin
       if (origin && origin !== deps.config.corsOrigin) {
         socket.send(
@@ -46,8 +46,10 @@ export async function registerTerminalGateway(
       }
 
       const { token, secret } = request.query
+      const authUser = await resolveRequestAuthUser(request, deps.config)
+      const devTokenOk = !deps.config.requireAuth && isValidDevToken(token, deps.config.authToken)
 
-      if (!isValidDevToken(token, deps.config.authToken)) {
+      if (!authUser && !devTokenOk) {
         socket.send(
           JSON.stringify({
             type: 'status',
@@ -61,7 +63,11 @@ export async function registerTerminalGateway(
 
       let session
       try {
-        session = deps.sessionManager.getAuthorizedSession(request.params.id, secret)
+        session = deps.sessionManager.getAuthorizedSession(
+          request.params.id,
+          secret,
+          authUser?.userId ?? null,
+        )
       } catch (err: unknown) {
         socket.send(
           JSON.stringify({

@@ -44,9 +44,12 @@ async function ensureSchema(pool: Pool): Promise<void> {
       email TEXT NOT NULL,
       name TEXT NOT NULL,
       avatar_url TEXT,
+      role TEXT NOT NULL DEFAULT 'learner',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'learner';
 
     CREATE TABLE IF NOT EXISTS user_progress (
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

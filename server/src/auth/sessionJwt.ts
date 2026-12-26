@@ -1,9 +1,12 @@
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose'
 
+export type UserRole = 'learner' | 'admin'
+
 export interface AuthUser {
   userId: string
   email: string
   name: string
+  role: UserRole
   avatarUrl?: string | null
 }
 
@@ -16,6 +19,7 @@ export async function signSessionJwt(user: AuthUser, secret: string): Promise<st
   return new SignJWT({
     email: user.email,
     name: user.name,
+    role: user.role,
     avatarUrl: user.avatarUrl ?? null,
   })
     .setProtectedHeader({ alg: 'HS256' })
@@ -32,10 +36,12 @@ export async function verifySessionJwt(token: string, secret: string): Promise<A
     if (!payload.sub || typeof payload.email !== 'string' || typeof payload.name !== 'string') {
       return null
     }
+    const role: UserRole = payload.role === 'admin' ? 'admin' : 'learner'
     return {
       userId: payload.sub,
       email: payload.email,
       name: payload.name,
+      role,
       avatarUrl: typeof payload.avatarUrl === 'string' ? payload.avatarUrl : null,
     }
   } catch {

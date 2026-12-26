@@ -5,6 +5,7 @@ import type { AppDb } from '../db/client.js'
 import { submissions, userProgress } from '../db/schema.js'
 import type { ExecutionOrchestrator } from '../execution/executionOrchestrator.js'
 import { createAuthPreHandler, extractSessionSecret } from '../middleware/authMiddleware.js'
+import { createRateLimiter } from '../middleware/rateLimit.js'
 import type { SessionManager } from '../sessions/sessionManager.js'
 import { SessionError } from '../sessions/sessionManager.js'
 import type { CreateSessionRequest, RunRequestBody } from '../types/contracts.js'
@@ -44,11 +45,26 @@ export async function registerSessionRoutes(
   },
 ) {
   const authPreHandler = createAuthPreHandler(deps.config)
+  const createSessionLimiter = createRateLimiter({
+    keyPrefix: 'create-session',
+    windowMs: 60_000,
+    maxRequests: 20,
+  })
+  const execLimiter = createRateLimiter({
+    keyPrefix: 'exec',
+    windowMs: 60_000,
+    maxRequests: 40,
+  })
+
+  app.get('/api/v1/sessions', { preHandler: authPreHandler }, async (request) => {
+    const ownerId = request.authUser?.userId ?? null
+    return { sessions: deps.sessionManager.listSessionsForOwner(ownerId) }
+  })
 
   app.post<{ Body: CreateSessionRequest }>(
     '/api/v1/sessions',
     {
-      preHandler: authPreHandler,
+      preHandler: [authPreHandler, createSessionLimiter],
       schema: {
         body: {
           type: 'object',
@@ -69,7 +85,8 @@ export async function registerSessionRoutes(
         )
       }
 
-      const result = await deps.sessionManager.createSession(problemSlug)
+      const ownerId = request.authUser?.userId ?? null
+      const result = await deps.sessionManager.createSession(problemSlug, ownerId)
       return reply.status(201).send(result)
     },
   )
@@ -79,17 +96,19 @@ export async function registerSessionRoutes(
     { preHandler: authPreHandler },
     async (request) => {
       const secret = extractSessionSecret(request)
-      const session = deps.sessionManager.getSessionPublic(request.params.id, secret)
+      const ownerId = request.authUser?.userId ?? null
+      const session = deps.sessionManager.getSessionPublic(request.params.id, secret, ownerId)
       return { session }
     },
   )
 
   app.post<{ Params: { id: string }; Body: RunRequestBody }>(
     '/api/v1/sessions/:id/run',
-    { preHandler: authPreHandler, schema: { body: RUN_BODY_SCHEMA } },
+    { preHandler: [authPreHandler, execLimiter], schema: { body: RUN_BODY_SCHEMA } },
     async (request) => {
       const secret = extractSessionSecret(request)
-      const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret)
+      const ownerId = request.authUser?.userId ?? null
+      const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret, ownerId)
       if (session.problemSlug !== request.body.problemSlug) {
         throw new SessionError(
           400,
@@ -109,10 +128,11 @@ export async function registerSessionRoutes(
 
   app.post<{ Params: { id: string }; Body: RunRequestBody }>(
     '/api/v1/sessions/:id/submit',
-    { preHandler: authPreHandler, schema: { body: RUN_BODY_SCHEMA } },
+    { preHandler: [authPreHandler, execLimiter], schema: { body: RUN_BODY_SCHEMA } },
     async (request) => {
       const secret = extractSessionSecret(request)
-      const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret)
+      const ownerId = request.authUser?.userId ?? null
+      const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret, ownerId)
       if (session.problemSlug !== request.body.problemSlug) {
         throw new SessionError(
           400,
@@ -180,7 +200,8 @@ export async function registerSessionRoutes(
     { preHandler: authPreHandler },
     async (request, reply) => {
       const secret = extractSessionSecret(request)
-      await deps.sessionManager.deleteAuthorizedSession(request.params.id, secret)
+      const ownerId = request.authUser?.userId ?? null
+      await deps.sessionManager.deleteAuthorizedSession(request.params.id, secret, ownerId)
       return reply.status(204).send()
     },
   )

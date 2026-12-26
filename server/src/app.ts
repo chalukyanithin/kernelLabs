@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import websocket from '@fastify/websocket'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { registerAdminRoutes } from './api/adminRoutes.js'
 import { registerAuthRoutes } from './api/authRoutes.js'
 import { registerHealthRoutes } from './api/healthRoutes.js'
 import { registerProgressRoutes } from './api/progressRoutes.js'
@@ -62,6 +63,7 @@ export async function buildApp(
   await registerHealthRoutes(app, config)
   await registerAuthRoutes(app, { config, db })
   await registerProgressRoutes(app, { config, db })
+  await registerAdminRoutes(app, { config, sessionManager, db })
   await registerSessionRoutes(app, {
     config,
     provider,
