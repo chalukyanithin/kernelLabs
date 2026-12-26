@@ -128,4 +128,28 @@ export async function registerProgressRoutes(
       return { submissions: rows }
     },
   )
+
+  app.get('/api/v1/submissions', { preHandler: requireUser }, async (request, reply) => {
+    if (!deps.db) {
+      return reply.status(503).send({
+        error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' },
+      })
+    }
+
+    const rows = await deps.db
+      .select({
+        id: submissions.id,
+        problemSlug: submissions.problemSlug,
+        status: submissions.status,
+        validationPassed: submissions.validationPassed,
+        durationMs: submissions.durationMs,
+        createdAt: submissions.createdAt,
+      })
+      .from(submissions)
+      .where(eq(submissions.userId, request.authUser!.userId))
+      .orderBy(desc(submissions.createdAt))
+      .limit(50)
+
+    return { submissions: rows }
+  })
 }

@@ -144,7 +144,24 @@ describe('Authentication, Ownership Authorization, RBAC & Rate Limiting', () => 
     expect(adminStats.statusCode).toBe(200)
     expect(adminStats.json().activeSessions).toBe(1)
 
-    // 6. User A can delete their own session
+    // 6. User A can submit when authenticated, User B cannot submit to User A's session
+    const subB = await app.inject({
+      method: 'POST',
+      url: `/api/v1/sessions/${session.sessionId}/submit`,
+      headers: {
+        authorization: `Bearer ${userBToken}`,
+        'x-ka-session-secret': sessionSecret,
+      },
+      payload: {
+        requestId: 'sub-b',
+        problemSlug: 'your-first-system-call',
+        entrypoint: 'main.c',
+        files: [{ path: 'main.c', content: 'int main(void) { return 0; }' }],
+      },
+    })
+    expect(subB.statusCode).toBe(403)
+
+    // 7. User A can delete their own session
     const delA = await app.inject({
       method: 'DELETE',
       url: `/api/v1/sessions/${session.sessionId}`,

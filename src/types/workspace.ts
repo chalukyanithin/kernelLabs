@@ -1,6 +1,6 @@
 export type ThemeMode = 'dark' | 'light'
 
-export type LeftPanelTab = 'description' | 'hints' | 'solution'
+export type LeftPanelTab = 'description' | 'hints' | 'solution' | 'submissions'
 export type BottomPanelTab = 'terminal' | 'output' | 'test-cases' | 'visualization'
 
 export interface WorkspacePreferences {

@@ -1,5 +1,6 @@
-import { CheckCircle2, ChevronDown, ChevronRight, Cpu, Lightbulb, Shield } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronRight, Cpu, Lightbulb, Shield, XCircle } from 'lucide-react'
 import { useState } from 'react'
+import type { SubmissionRecord } from '../../services/authService'
 import type { Problem } from '../../types/problem'
 import type { LeftPanelTab } from '../../types/workspace'
 import { ChallengeTypeBadge, DifficultyBadge } from '../../components/common/Badges'
@@ -9,12 +10,22 @@ interface ProblemDescriptionPaneProps {
   problem: Problem
   activeTab: LeftPanelTab
   onTabChange: (tab: LeftPanelTab) => void
+  isSolved?: boolean
+  submissions?: SubmissionRecord[]
+  authConfigured?: boolean
+  isAuthenticated?: boolean
+  signInUrl?: string | null
 }
 
 export function ProblemDescriptionPane({
   problem,
   activeTab,
   onTabChange,
+  isSolved = false,
+  submissions = [],
+  authConfigured = false,
+  isAuthenticated = false,
+  signInUrl = null,
 }: ProblemDescriptionPaneProps) {
   const [revealedHints, setRevealedHints] = useState<number>(0)
 
@@ -38,6 +49,9 @@ export function ProblemDescriptionPane({
         <button type="button" onClick={() => onTabChange('solution')} className={tabClass('solution')}>
           Solution
         </button>
+        <button type="button" onClick={() => onTabChange('submissions')} className={tabClass('submissions')}>
+          Submissions{submissions.length > 0 ? ` (${submissions.length})` : ''}
+        </button>
       </div>
 
       {/* Scrollable Body */}
@@ -47,6 +61,12 @@ export function ProblemDescriptionPane({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-[var(--ka-text-subtle)]">#{problem.id}</span>
             <h1 className="text-base font-semibold text-[var(--ka-text)]">{problem.title}</h1>
+            {isSolved && (
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--ka-accent-hi)]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Solved
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <DifficultyBadge difficulty={problem.difficulty} />
@@ -252,6 +272,71 @@ export function ProblemDescriptionPane({
                 </pre>
               </div>
             ))}
+          </div>
+        )}
+
+        {activeTab === 'submissions' && (
+          <div className="space-y-3">
+            {authConfigured && !isAuthenticated ? (
+              <div className="space-y-2.5 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-4 text-xs">
+                <p className="font-medium text-[var(--ka-text)]">
+                  Sign in required to save submissions
+                </p>
+                <p className="text-[var(--ka-text-muted)]">
+                  Sign in with Google to submit solutions, record accepted runs, and sync solved
+                  problems to your profile.
+                </p>
+                {signInUrl && (
+                  <a
+                    href={signInUrl}
+                    className="inline-flex items-center rounded border border-[var(--ka-accent)]/60 bg-[var(--ka-accent-muted)] px-3 py-1.5 font-medium text-[var(--ka-accent-hi)] hover:border-[var(--ka-accent)]"
+                  >
+                    Sign in with Google
+                  </a>
+                )}
+              </div>
+            ) : submissions.length === 0 ? (
+              <div className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-4 text-xs text-[var(--ka-text-muted)]">
+                No submissions recorded yet. Pass all test cases and click Submit to record your
+                solution.
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--ka-border)] rounded border border-[var(--ka-border)] bg-[var(--ka-bg)]">
+                {submissions.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      {sub.validationPassed ? (
+                        <CheckCircle2 className="h-4 w-4 text-[var(--ka-accent)]" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-[var(--ka-danger)]" />
+                      )}
+                      <div>
+                        <div
+                          className={`font-medium ${
+                            sub.validationPassed
+                              ? 'text-[var(--ka-accent-hi)]'
+                              : 'text-[var(--ka-danger)]'
+                          }`}
+                        >
+                          {sub.validationPassed ? 'Accepted' : `Failed (${sub.status})`}
+                        </div>
+                        <div className="font-mono text-[10px] text-[var(--ka-text-subtle)]">
+                          {new Date(sub.createdAt).toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                    {sub.durationMs !== null && (
+                      <span className="font-mono text-[11px] text-[var(--ka-text-muted)]">
+                        {sub.durationMs} ms
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

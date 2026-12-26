@@ -16,6 +16,15 @@ export interface RemoteProgressResponse {
   drafts: Record<string, Array<{ path: string; content: string }>>
 }
 
+export interface SubmissionRecord {
+  id: string
+  problemSlug: string
+  status: string
+  validationPassed: boolean
+  durationMs: number | null
+  createdAt: string
+}
+
 function getApiBaseUrl(): string | null {
   const raw = import.meta.env.VITE_EXECUTION_API_URL as string | undefined
   if (!raw || raw.trim().length === 0) return null
@@ -67,5 +76,20 @@ export async function fetchRemoteProgress(): Promise<RemoteProgressResponse | nu
     return (await res.json()) as RemoteProgressResponse
   } catch {
     return null
+  }
+}
+
+export async function fetchProblemSubmissions(problemSlug: string): Promise<SubmissionRecord[]> {
+  const base = getApiBaseUrl()
+  if (!base) return []
+  try {
+    const res = await fetch(`${base}/api/v1/problems/${encodeURIComponent(problemSlug)}/submissions`, {
+      credentials: 'include',
+    })
+    if (!res.ok) return []
+    const json = (await res.json()) as { submissions?: SubmissionRecord[] }
+    return json.submissions ?? []
+  } catch {
+    return []
   }
 }

@@ -130,6 +130,14 @@ export async function registerSessionRoutes(
     '/api/v1/sessions/:id/submit',
     { preHandler: [authPreHandler, execLimiter], schema: { body: RUN_BODY_SCHEMA } },
     async (request) => {
+      if ((deps.config.requireAuth || deps.db) && !request.authUser) {
+        throw new SessionError(
+          401,
+          'AUTH_REQUIRED',
+          'Sign in with Google to submit solutions and record solved problems.',
+        )
+      }
+
       const secret = extractSessionSecret(request)
       const ownerId = request.authUser?.userId ?? null
       const session = deps.sessionManager.getAuthorizedSession(request.params.id, secret, ownerId)

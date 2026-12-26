@@ -14,8 +14,10 @@ import { getLessonProblemBySlug } from '../data/lessonProblems'
 import { getProblemBySlug, PROBLEMS } from '../data/problems'
 import { BottomDiagnosticsPane } from '../features/workspace/BottomDiagnosticsPane'
 import { ProblemDescriptionPane } from '../features/workspace/ProblemDescriptionPane'
+import { useAuth } from '../hooks/useAuth'
 import { useProblemProgress } from '../hooks/useProblemProgress'
 import { useWorkspacePreferences } from '../hooks/useWorkspacePreferences'
+import { fetchProblemSubmissions, type SubmissionRecord } from '../services/authService'
 import { executionService } from '../services/executionService'
 import {
   clearProblemFiles,
@@ -43,12 +45,14 @@ export function WorkspacePage({
   const problem = getProblemBySlug(slug) ?? getLessonProblemBySlug(slug)
   const problemSlug = problem?.slug ?? ''
   const { preferences, updatePreferences } = useWorkspacePreferences()
-  const { setStatus } = useProblemProgress()
+  const { getStatus, setStatus } = useProblemProgress()
+  const auth = useAuth()
 
   const [fileContents, setFileContents] = useState<Record<string, string>>({})
   const [activeFilePath, setActiveFilePath] = useState<string>('')
   const [session, setSession] = useState<ExecutionSession | null>(null)
   const [lastOutcome, setLastOutcome] = useState<ExecutionOutcome | null>(null)
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([])
   const [isRunning, setIsRunning] = useState(false)
   const [mobileView, setMobileView] = useState<'problem' | 'editor' | 'diagnostics'>('problem')
   const [reconnectNonce, setReconnectNonce] = useState(0)
@@ -88,6 +92,21 @@ export function WorkspacePage({
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [problemSlug])
+
+  // Load past submissions when authenticated and problem changes
+  useEffect(() => {
+    if (!problemSlug || !auth.authenticated) {
+      setSubmissions([])
+      return
+    }
+    let active = true
+    void fetchProblemSubmissions(problemSlug).then((list) => {
+      if (active) setSubmissions(list)
+    })
+    return () => {
+      active = false
+    }
+  }, [problemSlug, auth.authenticated])
 
   // Create & destroy ExecutionService session safely
   useEffect(() => {
@@ -202,6 +221,26 @@ export function WorkspacePage({
       return
     }
 
+    if (mode === 'submit' && auth.configured && !auth.authenticated) {
+      setLastOutcome({
+        available: executionService.isAvailable,
+        requestId: generateRequestId(),
+        sessionId: session?.sessionId ?? 'auth-required',
+        status: 'internal_error',
+        message: 'Sign in with Google to submit solutions and record solved problems.',
+        compilerStdout: '',
+        compilerStderr: '',
+        stdout: '',
+        stderr: '',
+        exitCode: null,
+        durationMs: null,
+        validationPassed: false,
+      })
+      updatePreferences({ activeLeftTab: 'submissions', activeBottomTab: 'output', bottomCollapsed: false })
+      setMobileView('diagnostics')
+      return
+    }
+
     if (session.state === 'expired' || session.state === 'terminated' || session.state === 'failed') {
       setLastOutcome({
         available: executionService.isAvailable,
@@ -250,11 +289,19 @@ export function WorkspacePage({
       }
 
       setLastOutcome(outcome)
-      updatePreferences({ activeBottomTab: 'output', bottomCollapsed: false })
+      updatePreferences({
+        activeBottomTab: mode === 'submit' && outcome.checkResults?.length ? 'test-cases' : 'output',
+        bottomCollapsed: false,
+      })
       setMobileView('diagnostics')
 
       if (mode === 'submit' && outcome.available && outcome.validationPassed === true) {
         setStatus(problem.slug, 'completed')
+      }
+      if (mode === 'submit' && auth.authenticated) {
+        void fetchProblemSubmissions(problem.slug).then((list) => {
+          if (activeSlugRef.current === problem.slug) setSubmissions(list)
+        })
       }
     } catch (err: unknown) {
       if (
@@ -525,6 +572,11 @@ export function WorkspacePage({
               problem={problem}
               activeTab={preferences.activeLeftTab}
               onTabChange={(tab) => updatePreferences({ activeLeftTab: tab })}
+              isSolved={getStatus(problem.slug) === 'completed'}
+              submissions={submissions}
+              authConfigured={auth.configured}
+              isAuthenticated={auth.authenticated}
+              signInUrl={auth.signInUrl}
             />
           </div>
           <div
@@ -535,6 +587,11 @@ export function WorkspacePage({
               problem={problem}
               activeTab={preferences.activeLeftTab}
               onTabChange={(tab) => updatePreferences({ activeLeftTab: tab })}
+              isSolved={getStatus(problem.slug) === 'completed'}
+              submissions={submissions}
+              authConfigured={auth.configured}
+              isAuthenticated={auth.authenticated}
+              signInUrl={auth.signInUrl}
             />
           </div>
         </div>
