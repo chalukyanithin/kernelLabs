@@ -39,8 +39,7 @@ export async function registerAuthRoutes(
 
   app.get('/api/v1/auth/me', async (request) => {
     const configured = Boolean(
-      deps.db &&
-        deps.config.googleClientId &&
+      deps.config.googleClientId &&
         deps.config.googleClientSecret &&
         deps.config.googleRedirectUri,
     )
@@ -65,7 +64,6 @@ export async function registerAuthRoutes(
 
   app.get('/api/v1/auth/google', async (_request, reply) => {
     if (
-      !deps.db ||
       !deps.config.googleClientId ||
       !deps.config.googleClientSecret ||
       !deps.config.googleRedirectUri
@@ -73,7 +71,7 @@ export async function registerAuthRoutes(
       return reply.status(503).send({
         error: {
           code: 'OAUTH_NOT_CONFIGURED',
-          message: 'Google OAuth and PostgreSQL are not configured on this server.',
+          message: 'Google OAuth is not configured on this server.',
         },
       })
     }
@@ -117,7 +115,6 @@ export async function registerAuthRoutes(
       }
 
       if (
-        !deps.db ||
         !deps.config.googleClientId ||
         !deps.config.googleClientSecret ||
         !deps.config.googleRedirectUri
@@ -125,7 +122,7 @@ export async function registerAuthRoutes(
         return reply.status(503).send({
           error: {
             code: 'OAUTH_NOT_CONFIGURED',
-            message: 'Google OAuth and PostgreSQL are not configured on this server.',
+            message: 'Google OAuth is not configured on this server.',
           },
         })
       }
@@ -169,51 +166,68 @@ export async function registerAuthRoutes(
       const identity = await verifyGoogleIdToken(tokenJson.id_token, deps.config.googleClientId)
 
       const isConfiguredAdmin = deps.config.adminEmails.includes(identity.email.toLowerCase())
-      const existing = await deps.db
-        .select()
-        .from(users)
-        .where(eq(users.googleSub, identity.sub))
-        .limit(1)
-
-      let userRecord = existing[0]
-      if (!userRecord) {
-        const inserted = await deps.db
-          .insert(users)
-          .values({
-            googleSub: identity.sub,
-            email: identity.email,
-            name: identity.name,
-            avatarUrl: identity.picture ?? null,
-            role: isConfiguredAdmin ? 'admin' : 'learner',
-          })
-          .returning()
-        userRecord = inserted[0]
-      } else {
-        const nextRole = isConfiguredAdmin ? 'admin' : userRecord.role
-        const updated = await deps.db
-          .update(users)
-          .set({
-            email: identity.email,
-            name: identity.name,
-            avatarUrl: identity.picture ?? null,
-            role: nextRole,
-            updatedAt: new Date(),
-          })
-          .where(eq(users.id, userRecord.id))
-          .returning()
-        userRecord = updated[0]
+      let sessionUser: {
+        userId: string
+        email: string
+        name: string
+        role: 'learner' | 'admin'
+        avatarUrl: string | null
       }
 
-      const sessionJwt = await signSessionJwt(
-        {
+      if (deps.db) {
+        const existing = await deps.db
+          .select()
+          .from(users)
+          .where(eq(users.googleSub, identity.sub))
+          .limit(1)
+
+        let userRecord = existing[0]
+        if (!userRecord) {
+          const inserted = await deps.db
+            .insert(users)
+            .values({
+              googleSub: identity.sub,
+              email: identity.email,
+              name: identity.name,
+              avatarUrl: identity.picture ?? null,
+              role: isConfiguredAdmin ? 'admin' : 'learner',
+            })
+            .returning()
+          userRecord = inserted[0]
+        } else {
+          const nextRole = isConfiguredAdmin ? 'admin' : userRecord.role
+          const updated = await deps.db
+            .update(users)
+            .set({
+              email: identity.email,
+              name: identity.name,
+              avatarUrl: identity.picture ?? null,
+              role: nextRole,
+              updatedAt: new Date(),
+            })
+            .where(eq(users.id, userRecord.id))
+            .returning()
+          userRecord = updated[0]
+        }
+
+        sessionUser = {
           userId: userRecord.id,
           email: userRecord.email,
           name: userRecord.name,
           role: userRecord.role === 'admin' ? 'admin' : 'learner',
           avatarUrl: userRecord.avatarUrl,
-        },
-        deps.config.sessionJwtSecret,
-      )
+        }
+      } else {
+        sessionUser = {
+          userId: `google-${identity.sub}`,
+          email: identity.email,
+          name: identity.name,
+          role: isConfiguredAdmin ? 'admin' : 'learner',
+          avatarUrl: identity.picture ?? null,
+        }
+      }
+
+      const sessionJwt = await signSessionJwt(sessionUser, deps.config.sessionJwtSecret)
 
       const secure = isHttpsOrigin(deps.config.corsOrigin)
       reply.setCookie(SESSION_COOKIE_NAME, sessionJwt, {

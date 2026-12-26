@@ -2,6 +2,7 @@ import { and, desc, eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import type { ServerConfig } from '../config/env.js'
 import type { AppDb } from '../db/client.js'
+import { memoryFallbackStore } from '../db/memoryStore.js'
 import { submissions, userProgress } from '../db/schema.js'
 import { createRequireUserPreHandler } from '../middleware/authMiddleware.js'
 import type { SourceFileInput } from '../types/contracts.js'
@@ -13,11 +14,9 @@ export async function registerProgressRoutes(
 ) {
   const requireUser = createRequireUserPreHandler(deps.config)
 
-  app.get('/api/v1/progress', { preHandler: requireUser }, async (request, reply) => {
+  app.get('/api/v1/progress', { preHandler: requireUser }, async (request) => {
     if (!deps.db) {
-      return reply.status(503).send({
-        error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' },
-      })
+      return memoryFallbackStore.getProgress(request.authUser!.userId)
     }
 
     const rows = await deps.db
@@ -65,14 +64,12 @@ export async function registerProgressRoutes(
         },
       },
     },
-    async (request, reply) => {
-      if (!deps.db) {
-        return reply.status(503).send({
-          error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' },
-        })
-      }
-
+    async (request) => {
       const files = validateSourceFiles(request.body.files, deps.config.maxFileSizeBytes)
+      if (!deps.db) {
+        memoryFallbackStore.saveDraft(request.authUser!.userId, request.params.problemSlug, files)
+        return { ok: true }
+      }
       const now = new Date()
 
       await deps.db
@@ -98,11 +95,14 @@ export async function registerProgressRoutes(
   app.get<{ Params: { problemSlug: string } }>(
     '/api/v1/problems/:problemSlug/submissions',
     { preHandler: requireUser },
-    async (request, reply) => {
+    async (request) => {
       if (!deps.db) {
-        return reply.status(503).send({
-          error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' },
-        })
+        return {
+          submissions: memoryFallbackStore.getSubmissions(
+            request.authUser!.userId,
+            request.params.problemSlug,
+          ),
+        }
       }
 
       const rows = await deps.db
@@ -129,11 +129,9 @@ export async function registerProgressRoutes(
     },
   )
 
-  app.get('/api/v1/submissions', { preHandler: requireUser }, async (request, reply) => {
+  app.get('/api/v1/submissions', { preHandler: requireUser }, async (request) => {
     if (!deps.db) {
-      return reply.status(503).send({
-        error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' },
-      })
+      return { submissions: memoryFallbackStore.getSubmissions(request.authUser!.userId) }
     }
 
     const rows = await deps.db

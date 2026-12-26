@@ -92,10 +92,10 @@ function runWslCommand(
         : null
 
     child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8')
+      stdout += chunk.toString('utf8').replaceAll('\0', '')
     })
     child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8')
+      stderr += chunk.toString('utf8').replaceAll('\0', '')
     })
     child.on('error', (err) => finish(err))
     child.on('close', (code) => finish(null, code))
@@ -277,11 +277,22 @@ export class WslContainerProvider implements ContainerProvider {
         '__KA_B64__',
         '',
       ].join('\n')
-      const res = await runWslCommand(this.distro, ['bash', '-s'], {
+
+      let res = await runWslCommand(this.distro, ['bash', '-s'], {
         timeoutMs,
         stdin: script,
         signal: options?.signal,
       })
+
+      if (res.exitCode !== 0 && res.stderr.includes('Wsl/Service/')) {
+        await new Promise((r) => setTimeout(r, 600))
+        res = await runWslCommand(this.distro, ['bash', '-s'], {
+          timeoutMs,
+          stdin: script,
+          signal: options?.signal,
+        })
+      }
+
       if (res.exitCode !== 0) {
         throw new Error(`Failed to write file ${file.path} in WSL: ${res.stderr || res.stdout}`)
       }

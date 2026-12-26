@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import type { ServerConfig } from '../config/env.js'
 import type { ContainerProvider } from '../containers/containerProvider.js'
 import type { AppDb } from '../db/client.js'
+import { memoryFallbackStore } from '../db/memoryStore.js'
 import { submissions, userProgress } from '../db/schema.js'
 import type { ExecutionOrchestrator } from '../execution/executionOrchestrator.js'
 import { createAuthPreHandler, extractSessionSecret } from '../middleware/authMiddleware.js'
@@ -130,7 +131,12 @@ export async function registerSessionRoutes(
     '/api/v1/sessions/:id/submit',
     { preHandler: [authPreHandler, execLimiter], schema: { body: RUN_BODY_SCHEMA } },
     async (request) => {
-      if ((deps.config.requireAuth || deps.db) && !request.authUser) {
+      const oauthConfigured = Boolean(
+        deps.config.googleClientId &&
+          deps.config.googleClientSecret &&
+          deps.config.googleRedirectUri,
+      )
+      if ((deps.config.requireAuth || deps.db || oauthConfigured) && !request.authUser) {
         throw new SessionError(
           401,
           'AUTH_REQUIRED',
@@ -166,36 +172,48 @@ export async function registerSessionRoutes(
         validator,
       )
 
-      if (deps.db && request.authUser) {
-        const now = new Date()
-        await deps.db.insert(submissions).values({
-          userId: request.authUser.userId,
-          problemSlug: session.problemSlug,
-          status: result.status,
-          validationPassed: Boolean(result.validationPassed),
-          checkResultsJson: result.checkResults ?? [],
-          filesJson: request.body.files,
-          durationMs: result.durationMs ?? null,
-        })
+      if (request.authUser) {
+        if (deps.db) {
+          const now = new Date()
+          await deps.db.insert(submissions).values({
+            userId: request.authUser.userId,
+            problemSlug: session.problemSlug,
+            status: result.status,
+            validationPassed: Boolean(result.validationPassed),
+            checkResultsJson: result.checkResults ?? [],
+            filesJson: request.body.files,
+            durationMs: result.durationMs ?? null,
+          })
 
-        if (result.validationPassed) {
-          await deps.db
-            .insert(userProgress)
-            .values({
-              userId: request.authUser.userId,
-              problemSlug: session.problemSlug,
-              solvedAt: now,
-              draftFilesJson: request.body.files,
-              updatedAt: now,
-            })
-            .onConflictDoUpdate({
-              target: [userProgress.userId, userProgress.problemSlug],
-              set: {
+          if (result.validationPassed) {
+            await deps.db
+              .insert(userProgress)
+              .values({
+                userId: request.authUser.userId,
+                problemSlug: session.problemSlug,
                 solvedAt: now,
                 draftFilesJson: request.body.files,
                 updatedAt: now,
-              },
-            })
+              })
+              .onConflictDoUpdate({
+                target: [userProgress.userId, userProgress.problemSlug],
+                set: {
+                  solvedAt: now,
+                  draftFilesJson: request.body.files,
+                  updatedAt: now,
+                },
+              })
+          }
+        } else {
+          memoryFallbackStore.recordSubmission({
+            userId: request.authUser.userId,
+            problemSlug: session.problemSlug,
+            status: result.status,
+            validationPassed: Boolean(result.validationPassed),
+            checkResults: result.checkResults ?? [],
+            files: request.body.files,
+            durationMs: result.durationMs ?? null,
+          })
         }
       }
 
