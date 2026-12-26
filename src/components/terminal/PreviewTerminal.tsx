@@ -1,6 +1,6 @@
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
-import { AlertCircle, RefreshCw, RotateCcw, Wifi } from 'lucide-react'
+import { RefreshCw, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { executionService } from '../../services/executionService'
 import type { ExecutionSession, ExecutionSessionState } from '../../types/execution'
@@ -150,23 +150,17 @@ export function PreviewTerminal({
 
   return (
     <div className="flex h-full flex-col bg-[#080909]">
-      <div
-        className={`flex items-center justify-between border-b px-3 py-1.5 text-[11px] ${
-          canConnectLive && wsState === 'ready'
-            ? 'border-[#22C55E]/25 bg-[#22C55E]/10 text-[#4ADE80]'
-            : 'border-amber-500/20 bg-amber-500/10 text-amber-300'
-        }`}
-      >
-        <span className="inline-flex items-center gap-1.5 font-mono">
-          {canConnectLive && wsState === 'ready' ? (
-            <Wifi className="h-3.5 w-3.5 text-[#22C55E]" />
-          ) : (
-            <AlertCircle className="h-3.5 w-3.5 text-amber-400" />
-          )}
+      <div className="flex items-center justify-between border-b border-[#262c28] bg-[#0d0f0e] px-3 py-1.5 text-[11px] text-zinc-400">
+        <span className="inline-flex items-center gap-2 font-mono">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              canConnectLive && wsState === 'ready' ? 'bg-[#22C55E]' : 'bg-amber-400'
+            }`}
+          />
           <span>
             {canConnectLive
-              ? `Container PTY (${wsState})${statusDetail ? ` — ${statusDetail}` : ''}`
-              : 'Preview Terminal — Local execution backend not connected'}
+              ? `Linux Shell (${wsState})${statusDetail ? ` — ${statusDetail}` : ''}`
+              : 'Preview Terminal — backend not connected'}
           </span>
         </span>
 
@@ -177,7 +171,7 @@ export function PreviewTerminal({
                 type="button"
                 onClick={() => setReconnectNonce((n) => n + 1)}
                 title="Reconnect terminal"
-                className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[10px] hover:bg-white/10"
+                className="inline-flex items-center gap-1 rounded border border-[#262c28] bg-[#141715] px-2 py-0.5 font-mono text-[10px] text-zinc-300 hover:border-zinc-500 hover:text-white"
               >
                 <RefreshCw className="h-2.5 w-2.5" />
                 <span>Reconnect</span>
@@ -186,7 +180,7 @@ export function PreviewTerminal({
                 type="button"
                 onClick={handleResetTerminal}
                 title="Clear terminal"
-                className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[10px] hover:bg-white/10"
+                className="inline-flex items-center gap-1 rounded border border-[#262c28] bg-[#141715] px-2 py-0.5 font-mono text-[10px] text-zinc-300 hover:border-zinc-500 hover:text-white"
               >
                 <RotateCcw className="h-2.5 w-2.5" />
                 <span>Clear</span>
@@ -195,7 +189,7 @@ export function PreviewTerminal({
           )}
         </div>
       </div>
-      <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden" />
+      <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden p-2" />
     </div>
   )
 }

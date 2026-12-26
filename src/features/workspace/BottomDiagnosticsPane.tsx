@@ -6,6 +6,7 @@ import {
   Workflow,
   XCircle,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { PreviewTerminal } from '../../components/terminal/PreviewTerminal'
 import { ZombieProcessTreeSim } from '../../components/visualizations/ZombieProcessTreeSim'
 import type { ExecutionOutcome, ExecutionSession } from '../../types/execution'
@@ -28,16 +29,18 @@ export function BottomDiagnosticsPane({
   session,
 }: BottomDiagnosticsPaneProps) {
   const isAvailableProblem = problem.availability === 'available'
+  const [selectedCaseIndex, setSelectedCaseIndex] = useState(0)
+
+  useEffect(() => {
+    setSelectedCaseIndex(0)
+  }, [problem.slug, lastOutcome?.requestId])
 
   const tabClass = (tab: BottomPanelTab) =>
     `inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border-b-2 transition-colors ${
       activeTab === tab
-        ? 'border-emerald-500 text-[var(--ka-text)]'
+        ? 'border-[var(--ka-accent)] text-[var(--ka-text)]'
         : 'border-transparent text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]'
     }`
-
-  const renderCheckResult = (checkId: string) =>
-    lastOutcome?.checkResults?.find((r) => r.checkId === checkId)
 
   return (
     <div className="flex h-full flex-col bg-[var(--ka-surface)]">
@@ -211,55 +214,159 @@ export function BottomDiagnosticsPane({
         )}
 
         {activeTab === 'test-cases' && (
-          <div className="h-full overflow-y-auto p-3 space-y-2 text-xs">
-            <div className="flex items-center justify-between font-mono text-[11px] text-[var(--ka-text-subtle)]">
-              <span>Entrypoint: {problem.validationSpec.entrypoint}</span>
-              <span>Timeout: {problem.validationSpec.timeoutMs}ms</span>
-            </div>
+          <div className="h-full overflow-y-auto p-3 space-y-3 text-xs">
+            {lastOutcome?.checkResults && lastOutcome.checkResults.length > 0 ? (
+              (() => {
+                const results = lastOutcome.checkResults
+                const safeIdx = Math.min(selectedCaseIndex, results.length - 1)
+                const activeRes = results[safeIdx]
+                const passedCount = results.filter((r) => r.status === 'passed').length
+                const allPassed = passedCount === results.length && lastOutcome.validationPassed !== false
 
-            {lastOutcome?.checkResults && lastOutcome.checkResults.length > 0
-              ? lastOutcome.checkResults.map((res) => (
-                  <div
-                    key={res.checkId}
-                    className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-2.5 space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-[var(--ka-text)]">{res.label}</span>
-                      <span
-                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
-                          res.status === 'passed'
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                            : res.status === 'failed'
-                              ? 'border-rose-500/40 bg-rose-500/10 text-rose-400'
-                              : 'border-amber-500/40 bg-amber-500/10 text-amber-400'
-                        }`}
-                      >
-                        {res.status}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--ka-text-muted)]">{res.message}</p>
-                    <div className="font-mono text-[10px] text-[var(--ka-text-subtle)]">
-                      Expected: {res.expected} | Actual: {res.actual}
-                    </div>
-                  </div>
-                ))
-              : problem.validationSpec.checks.map((check) => {
-                  const res = renderCheckResult(check.id)
-                  return (
-                    <div
-                      key={check.id}
-                      className="rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-2.5 space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-[var(--ka-text)]">{check.label}</span>
-                        <span className="rounded border border-[var(--ka-border)] bg-[var(--ka-surface-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ka-text-subtle)]">
-                          {res ? res.status : check.kind}
+                return (
+                  <div className="space-y-3">
+                    {/* LeetCode-style Verdict Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`text-sm font-semibold ${
+                            allPassed ? 'text-[var(--ka-accent-hi)]' : 'text-[var(--ka-danger)]'
+                          }`}
+                        >
+                          {allPassed ? 'Accepted' : 'Wrong Answer'}
+                        </span>
+                        <span className="font-mono text-[11px] text-[var(--ka-text-muted)]">
+                          {passedCount} / {results.length} testcases passed
                         </span>
                       </div>
-                      <p className="text-[11px] text-[var(--ka-text-muted)]">{check.description}</p>
+                      {lastOutcome.durationMs !== null && (
+                        <span className="font-mono text-[11px] text-[var(--ka-text-subtle)]">
+                          Runtime: {lastOutcome.durationMs} ms
+                        </span>
+                      )}
                     </div>
-                  )
-                })}
+
+                    {/* Case 1 | Case 2 | ... Tab Strip */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {results.map((res, idx) => {
+                        const isSelected = idx === safeIdx
+                        return (
+                          <button
+                            key={res.checkId}
+                            type="button"
+                            onClick={() => setSelectedCaseIndex(idx)}
+                            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                              isSelected
+                                ? 'border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] font-medium text-[var(--ka-text)]'
+                                : 'border-[var(--ka-border)] bg-[var(--ka-bg)] text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                res.status === 'passed'
+                                  ? 'bg-[var(--ka-accent)]'
+                                  : res.status === 'failed'
+                                    ? 'bg-[var(--ka-danger)]'
+                                    : 'bg-[var(--ka-warning)]'
+                              }`}
+                            />
+                            <span>Case {idx + 1}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    {/* Selected Test Case Detail */}
+                    {activeRes && (
+                      <div className="space-y-2.5 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[var(--ka-text)]">{activeRes.label}</span>
+                          <span
+                            className={`font-mono text-[11px] font-semibold uppercase ${
+                              activeRes.status === 'passed'
+                                ? 'text-[var(--ka-accent-hi)]'
+                                : activeRes.status === 'failed'
+                                  ? 'text-[var(--ka-danger)]'
+                                  : 'text-[var(--ka-warning)]'
+                            }`}
+                          >
+                            {activeRes.status}
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-[var(--ka-text-muted)]">{activeRes.message}</p>
+
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <div className="space-y-1">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ka-text-subtle)]">
+                              Expected
+                            </div>
+                            <pre className="overflow-x-auto rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ka-text)]">
+                              {activeRes.expected}
+                            </pre>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ka-text-subtle)]">
+                              Actual
+                            </div>
+                            <pre className="overflow-x-auto rounded border border-[var(--ka-border)] bg-[var(--ka-surface)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ka-text)]">
+                              {activeRes.actual}
+                            </pre>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })()
+            ) : (
+              (() => {
+                const checks = problem.validationSpec.checks
+                const safeIdx = Math.min(selectedCaseIndex, Math.max(0, checks.length - 1))
+                const activeCheck = checks[safeIdx]
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between font-mono text-[11px] text-[var(--ka-text-subtle)]">
+                      <span>Entrypoint: {problem.validationSpec.entrypoint}</span>
+                      <span>Timeout: {problem.validationSpec.timeoutMs}ms</span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {checks.map((c, idx) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setSelectedCaseIndex(idx)}
+                          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                            idx === safeIdx
+                              ? 'border-[var(--ka-border-strong)] bg-[var(--ka-surface-elevated)] font-medium text-[var(--ka-text)]'
+                              : 'border-[var(--ka-border)] bg-[var(--ka-bg)] text-[var(--ka-text-muted)] hover:text-[var(--ka-text)]'
+                          }`}
+                        >
+                          Case {idx + 1}
+                        </button>
+                      ))}
+                    </div>
+
+                    {activeCheck && (
+                      <div className="space-y-1.5 rounded border border-[var(--ka-border)] bg-[var(--ka-bg)] p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[var(--ka-text)]">
+                            {activeCheck.label}
+                          </span>
+                          <span className="font-mono text-[10px] text-[var(--ka-text-subtle)]">
+                            {activeCheck.kind}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--ka-text-muted)]">
+                          {activeCheck.description}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )
+              })()
+            )}
           </div>
         )}
 
